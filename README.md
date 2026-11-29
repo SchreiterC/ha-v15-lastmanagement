@@ -1,3 +1,11 @@
+> **Development preview 0.3.9b1 (not yet released): optional metered load selection.** The stable version remains 0.3.8.
+
+### Dynamische Abschaltauswahl / Metered load selection (beta)
+
+Aktiviere in den V15-Optionen die dynamische Abschaltauswahl und ordne den ausdrücklich freigegebenen Schaltern optional ihre Wirkleistungssensoren (W/kW) zu. Eindeutige Zuordnungen werden vorgeschlagen und müssen bestätigt werden. Bei mehrkanaligen Geräten ist eine manuelle Zuordnung notwendig. Die bestehende Abschaltpriorität bleibt unverändert. Bei einem frischen, gültigen Messwert bis einschließlich des einstellbaren Schwellenwerts (Standard 10 W) wird der Verbraucher übersprungen. Ohne gültige aktuelle Messung gilt die bisherige statische Auswahl. Die Wiedereinschaltung verwendet weiterhin die konservativ konfigurierte Maximalleistung. Nur unkritische, ausdrücklich freigegebene Verbraucher steuern.
+
+Enable optional dynamic shedding in V15 options and assign the actual active-power sensor (W/kW) to each explicitly approved switch. Verify suggested same-device matches; assign multi-channel devices manually. The existing priority order is retained. A switch is skipped only when a fresh valid measurement is at or below the adjustable threshold (default 10 W). Unmapped, invalid or stale readings retain static behavior. Restoration still uses the configured conservative maximum power, not standby or instantaneous readings. Only control explicitly approved non-critical loads.
+
 # V15 Lastmanagement für Home Assistant
 
 [**Deutsch**](#deutsch) · [**English**](#english)

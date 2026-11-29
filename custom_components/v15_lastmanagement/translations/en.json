@@ -21,7 +21,8 @@
           "pv_start_configured": "Configure experimental PV-optimized Home Connect program start",
           "restore_live_control_on_restart": "Resume load shedding after restart (only if previously enabled)",
           "restore_pv_start_on_restart": "Resume PV start control after restart (only if previously enabled)",
-          "network_costs_configured": "Configure optional Austrian grid capacity charge preview"
+          "network_costs_configured": "Configure optional Austrian grid capacity charge preview",
+          "dynamic_load_selection": "Dynamic shedding using measured power"
         },
         "data_description": {
           "grid_sensor": "Current grid power sensor, in W or kW. Positive values should normally indicate grid import.",
@@ -39,7 +40,8 @@
           "pv_start_configured": "Independent optional start controller for Home Connect dishwashers only. Disabled after restart, requires one-shot authorization.",
           "restore_live_control_on_restart": "Remembers whether the “V15 Active Load Shedding” switch was on and re-enables it after a Home Assistant restart or integration reload. If it was off, it stays off. Actual shedding still requires valid meter data and sufficient measurement coverage. Loads shed before the restart are not automatically switched back on.",
           "restore_pv_start_on_restart": "Remembers whether the “V15 PV Program Start” switch was on and re-enables this controller after restart or reload. This does not start a dishwasher program. Any previous one-shot authorization is invalid. For a new cycle, switch the start authorization helper OFF and then deliberately back ON after restart.",
-          "network_costs_configured": "Informational only; does not change V15 switching. Model for grid level 7 using the nonbinding 2027 E-Control draft or manually entered rates. Not an invoice."
+          "network_costs_configured": "Informational only; does not change V15 switching. Model for grid level 7 using the nonbinding 2027 E-Control draft or manually entered rates. Not an invoice.",
+          "dynamic_load_selection": "Optional: assign power sensors to switches. With valid, fresh measurements, loads at or below the threshold are skipped. Shedding priority remains unchanged."
         }
       },
       "restore": {
@@ -125,6 +127,16 @@
           "network_costs_higher_cents": "Only for manual rates. Progressive price for demand exceeding 10 kW.",
           "network_costs_minimum_kw": "Normally 2 kW for grid level 7 according to § 6 SNE-G-V; exceptions and transitional rules can apply. Adjust for an individual tariff."
         }
+      },
+      "load_power": {
+        "title": "Assign power sensors (optional)",
+        "description": "Optionally choose a sensor measuring each switch's actual active power (W or kW). Unambiguous device matches are suggested but must be verified. Assign multi-channel devices manually. Loads with valid measurements at or below the threshold are skipped. Unmapped, invalid or stale measurements retain the previous priority behavior. The maximum power for restoration remains unchanged.\n\n**Switches:**\n{switches}",
+        "data": {
+          "load_minimum_watts": "Shedding threshold (W)"
+        },
+        "data_description": {
+          "load_minimum_watts": "A switch is skipped when its valid measured power is at or below this value (e.g. 10 W for standby loads)."
+        }
       }
     },
     "error": {
@@ -139,7 +151,9 @@
       "pv_duration_invalid": "Duration must be a multiple of 15.",
       "pv_selected_invalid": "Invalid Home Connect selected-program entity.",
       "pv_dishwasher_only": "Only Home Connect dishwashers are supported.",
-      "network_cost_missing_rates": "Both capacity rates must be greater than zero for a manual tariff."
+      "network_cost_missing_rates": "Both capacity rates must be greater than zero for a manual tariff.",
+      "dynamic_loads_require_switches": "Select at least one switch for dynamic load selection.",
+      "load_power_sensor_conflict": "Use a separate power sensor per switch, not the grid sensor."
     },
     "abort": {
       "already_configured": "V15 Lastmanagement is already configured."
@@ -166,7 +180,8 @@
           "pv_start_configured": "Configure experimental PV-optimized Home Connect program start",
           "restore_live_control_on_restart": "Resume load shedding after restart (only if previously enabled)",
           "restore_pv_start_on_restart": "Resume PV start control after restart (only if previously enabled)",
-          "network_costs_configured": "Configure optional Austrian grid capacity charge preview"
+          "network_costs_configured": "Configure optional Austrian grid capacity charge preview",
+          "dynamic_load_selection": "Dynamic shedding using measured power"
         },
         "data_description": {
           "grid_sensor": "Current grid power sensor, in W or kW. Positive values should normally indicate grid import.",
@@ -184,7 +199,8 @@
           "pv_start_configured": "Independent optional start controller for Home Connect dishwashers only. Disabled after restart, requires one-shot authorization.",
           "restore_live_control_on_restart": "Remembers whether the “V15 Active Load Shedding” switch was on and re-enables it after a Home Assistant restart or integration reload. If it was off, it stays off. Actual shedding still requires valid meter data and sufficient measurement coverage. Loads shed before the restart are not automatically switched back on.",
           "restore_pv_start_on_restart": "Remembers whether the “V15 PV Program Start” switch was on and re-enables this controller after restart or reload. This does not start a dishwasher program. Any previous one-shot authorization is invalid. For a new cycle, switch the start authorization helper OFF and then deliberately back ON after restart.",
-          "network_costs_configured": "Informational only; does not change V15 switching. Model for grid level 7 using the nonbinding 2027 E-Control draft or manually entered rates. Not an invoice."
+          "network_costs_configured": "Informational only; does not change V15 switching. Model for grid level 7 using the nonbinding 2027 E-Control draft or manually entered rates. Not an invoice.",
+          "dynamic_load_selection": "Optional: assign power sensors to switches. With valid, fresh measurements, loads at or below the threshold are skipped. Shedding priority remains unchanged."
         }
       },
       "restore": {
@@ -270,6 +286,16 @@
           "network_costs_higher_cents": "Only for manual rates. Progressive price for demand exceeding 10 kW.",
           "network_costs_minimum_kw": "Normally 2 kW for grid level 7 according to § 6 SNE-G-V; exceptions and transitional rules can apply. Adjust for an individual tariff."
         }
+      },
+      "load_power": {
+        "title": "Assign power sensors (optional)",
+        "description": "Optionally choose a sensor measuring each switch's actual active power (W or kW). Unambiguous device matches are suggested but must be verified. Assign multi-channel devices manually. Loads with valid measurements at or below the threshold are skipped. Unmapped, invalid or stale measurements retain the previous priority behavior. The maximum power for restoration remains unchanged.\n\n**Switches:**\n{switches}",
+        "data": {
+          "load_minimum_watts": "Shedding threshold (W)"
+        },
+        "data_description": {
+          "load_minimum_watts": "A switch is skipped when its valid measured power is at or below this value (e.g. 10 W for standby loads)."
+        }
       }
     },
     "error": {
@@ -284,7 +310,9 @@
       "pv_duration_invalid": "Duration must be a multiple of 15.",
       "pv_selected_invalid": "Invalid Home Connect selected-program entity.",
       "pv_dishwasher_only": "Only Home Connect dishwashers are supported.",
-      "network_cost_missing_rates": "Both capacity rates must be greater than zero for a manual tariff."
+      "network_cost_missing_rates": "Both capacity rates must be greater than zero for a manual tariff.",
+      "dynamic_loads_require_switches": "Select at least one switch for dynamic load selection.",
+      "load_power_sensor_conflict": "Use a separate power sensor per switch, not the grid sensor."
     }
   },
   "entity": {

@@ -11,7 +11,7 @@ FIELDS = {
     "restore_min_off_seconds", "restore_margin_watts", "evcc_configured",
     "pv_start_configured", "restore_live_control_on_restart",
     "restore_pv_start_on_restart",
-    "network_costs_configured",
+    "network_costs_configured", "dynamic_load_selection",
 }
 
 

@@ -21,7 +21,8 @@
           "pv_start_configured": "Experimentellen PV-optimierten Home-Connect-Programmstart einrichten",
           "restore_live_control_on_restart": "Lastabschaltung nach Neustart fortsetzen (nur wenn vorher eingeschaltet)",
           "restore_pv_start_on_restart": "PV-Startsteuerung nach Neustart fortsetzen (nur wenn vorher eingeschaltet)",
-          "network_costs_configured": "Optionale Anzeige österreichischer Netz-Leistungsentgelte einrichten"
+          "network_costs_configured": "Optionale Anzeige österreichischer Netz-Leistungsentgelte einrichten",
+          "dynamic_load_selection": "Dynamische Abschaltauswahl mit Leistungsmessung"
         },
         "data_description": {
           "grid_sensor": "Sensor für die aktuelle Netzleistung. Zulässige Einheit: W oder kW. Im Normalfall müssen positive Werte Netzbezug bedeuten.",
@@ -39,7 +40,8 @@
           "pv_start_configured": "Separater optionaler Startcontroller nur für Home-Connect-Geschirrspüler. Nach Neustart deaktiviert. Einmalige Startfreigabe erforderlich.",
           "restore_live_control_on_restart": "Merkt sich, ob der Schalter „V15 Aktive Lastabschaltung“ eingeschaltet war, und aktiviert ihn nach einem Home-Assistant-Neustart oder einem Neuladen der Integration wieder. War er vorher aus, bleibt er aus. Tatsächliche Lastabschaltungen erfolgen erst bei gültigen Messwerten und ausreichender Messabdeckung. Bereits abgeschaltete Verbraucher werden dadurch nicht automatisch wieder eingeschaltet.",
           "restore_pv_start_on_restart": "Merkt sich, ob der Schalter „V15 PV-Programmstart“ eingeschaltet war, und aktiviert nach einem Neustart oder Neuladen nur diese Steuerung wieder. Es wird dadurch kein Spülprogramm gestartet. Eine alte Startfreigabe wird nicht übernommen. Für einen neuen Spülgang den Startfreigabe-Helfer nach dem Neustart zuerst AUS und dann bewusst wieder EIN schalten.",
-          "network_costs_configured": "Nur Informationsanzeige; ändert die aktive V15-Laststeuerung nicht. Verrechnungsmodell für Netzebene 7, wahlweise E-Control-Entwurf 2027 oder eigene Leistungspreise. Keine Rechnung."
+          "network_costs_configured": "Nur Informationsanzeige; ändert die aktive V15-Laststeuerung nicht. Verrechnungsmodell für Netzebene 7, wahlweise E-Control-Entwurf 2027 oder eigene Leistungspreise. Keine Rechnung.",
+          "dynamic_load_selection": "Optional: Schaltern Leistungssensoren zuordnen. Bei gültigen, aktuellen Messwerten werden Verbraucher bis zum eingestellten Schwellenwert übersprungen. Die Abschaltreihenfolge bleibt unverändert."
         }
       },
       "restore": {
@@ -125,6 +127,16 @@
           "network_costs_higher_cents": "Nur bei eigener Tarifgrundlage relevant. Für den über 10 kW liegenden Anteil der monatlich verrechneten Leistung.",
           "network_costs_minimum_kw": "Für reguläre Anschlüsse auf Netzebene 7 nach § 6 SNE-G-V grundsätzlich 2 kW. Ausnahmen und Übergangsregeln sind möglich. Bei einem individuellen Tarif anpassen."
         }
+      },
+      "load_power": {
+        "title": "Leistungssensoren zuordnen (optional)",
+        "description": "Wähle für jeden Schalter bei Bedarf einen Sensor für seine tatsächliche Wirkleistung (W oder kW). Eindeutige Gerätezuordnungen werden vorgeschlagen, müssen aber überprüft werden. Bei mehreren Kanälen muss die Zuordnung manuell erfolgen. Verbraucher mit gültiger Messung bis einschließlich des Schwellenwerts werden übersprungen. Ohne Sensor oder bei ungültigen/veralteten Werten gilt die bisherige Reihenfolge. Die Maximalleistung für die Wiedereinschaltung bleibt unverändert.\n\n**Schalter:**\n{switches}",
+        "data": {
+          "load_minimum_watts": "Abschaltschwellenwert (W)"
+        },
+        "data_description": {
+          "load_minimum_watts": "Bei einer gültigen Messung bis einschließlich dieses Werts wird der Schalter übersprungen (z. B. 10 W für Standby-Verbraucher)."
+        }
       }
     },
     "error": {
@@ -139,7 +151,9 @@
       "pv_duration_invalid": "Laufzeit muss durch 15 teilbar sein.",
       "pv_selected_invalid": "Home-Connect-Programmauswahl ungültig.",
       "pv_dishwasher_only": "Nur Home-Connect-Geschirrspüler sind für diese Funktion zulässig.",
-      "network_cost_missing_rates": "Für einen Eigentarif beide Leistungspreise größer als null eingeben."
+      "network_cost_missing_rates": "Für einen Eigentarif beide Leistungspreise größer als null eingeben.",
+      "dynamic_loads_require_switches": "Wähle mindestens einen Schalter für die dynamische Abschaltauswahl.",
+      "load_power_sensor_conflict": "Verwende pro Schalter einen eigenen Leistungssensor, nicht den Netzleistungssensor."
     },
     "abort": {
       "already_configured": "V15 Lastmanagement ist bereits eingerichtet."
@@ -166,7 +180,8 @@
           "pv_start_configured": "Experimentellen PV-optimierten Home-Connect-Programmstart einrichten",
           "restore_live_control_on_restart": "Lastabschaltung nach Neustart fortsetzen (nur wenn vorher eingeschaltet)",
           "restore_pv_start_on_restart": "PV-Startsteuerung nach Neustart fortsetzen (nur wenn vorher eingeschaltet)",
-          "network_costs_configured": "Optionale Anzeige österreichischer Netz-Leistungsentgelte einrichten"
+          "network_costs_configured": "Optionale Anzeige österreichischer Netz-Leistungsentgelte einrichten",
+          "dynamic_load_selection": "Dynamische Abschaltauswahl mit Leistungsmessung"
         },
         "data_description": {
           "grid_sensor": "Sensor für die aktuelle Netzleistung. Zulässige Einheit: W oder kW. Im Normalfall müssen positive Werte Netzbezug bedeuten.",
@@ -184,7 +199,8 @@
           "pv_start_configured": "Separater optionaler Startcontroller nur für Home-Connect-Geschirrspüler. Nach Neustart deaktiviert. Einmalige Startfreigabe erforderlich.",
           "restore_live_control_on_restart": "Merkt sich, ob der Schalter „V15 Aktive Lastabschaltung“ eingeschaltet war, und aktiviert ihn nach einem Home-Assistant-Neustart oder einem Neuladen der Integration wieder. War er vorher aus, bleibt er aus. Tatsächliche Lastabschaltungen erfolgen erst bei gültigen Messwerten und ausreichender Messabdeckung. Bereits abgeschaltete Verbraucher werden dadurch nicht automatisch wieder eingeschaltet.",
           "restore_pv_start_on_restart": "Merkt sich, ob der Schalter „V15 PV-Programmstart“ eingeschaltet war, und aktiviert nach einem Neustart oder Neuladen nur diese Steuerung wieder. Es wird dadurch kein Spülprogramm gestartet. Eine alte Startfreigabe wird nicht übernommen. Für einen neuen Spülgang den Startfreigabe-Helfer nach dem Neustart zuerst AUS und dann bewusst wieder EIN schalten.",
-          "network_costs_configured": "Nur Informationsanzeige; ändert die aktive V15-Laststeuerung nicht. Verrechnungsmodell für Netzebene 7, wahlweise E-Control-Entwurf 2027 oder eigene Leistungspreise. Keine Rechnung."
+          "network_costs_configured": "Nur Informationsanzeige; ändert die aktive V15-Laststeuerung nicht. Verrechnungsmodell für Netzebene 7, wahlweise E-Control-Entwurf 2027 oder eigene Leistungspreise. Keine Rechnung.",
+          "dynamic_load_selection": "Optional: Schaltern Leistungssensoren zuordnen. Bei gültigen, aktuellen Messwerten werden Verbraucher bis zum eingestellten Schwellenwert übersprungen. Die Abschaltreihenfolge bleibt unverändert."
         }
       },
       "restore": {
@@ -270,6 +286,16 @@
           "network_costs_higher_cents": "Nur bei eigener Tarifgrundlage relevant. Für den über 10 kW liegenden Anteil der monatlich verrechneten Leistung.",
           "network_costs_minimum_kw": "Für reguläre Anschlüsse auf Netzebene 7 nach § 6 SNE-G-V grundsätzlich 2 kW. Ausnahmen und Übergangsregeln sind möglich. Bei einem individuellen Tarif anpassen."
         }
+      },
+      "load_power": {
+        "title": "Leistungssensoren zuordnen (optional)",
+        "description": "Wähle für jeden Schalter bei Bedarf einen Sensor für seine tatsächliche Wirkleistung (W oder kW). Eindeutige Gerätezuordnungen werden vorgeschlagen, müssen aber überprüft werden. Bei mehreren Kanälen muss die Zuordnung manuell erfolgen. Verbraucher mit gültiger Messung bis einschließlich des Schwellenwerts werden übersprungen. Ohne Sensor oder bei ungültigen/veralteten Werten gilt die bisherige Reihenfolge. Die Maximalleistung für die Wiedereinschaltung bleibt unverändert.\n\n**Schalter:**\n{switches}",
+        "data": {
+          "load_minimum_watts": "Abschaltschwellenwert (W)"
+        },
+        "data_description": {
+          "load_minimum_watts": "Bei einer gültigen Messung bis einschließlich dieses Werts wird der Schalter übersprungen (z. B. 10 W für Standby-Verbraucher)."
+        }
       }
     },
     "error": {
@@ -284,7 +310,9 @@
       "pv_duration_invalid": "Laufzeit muss durch 15 teilbar sein.",
       "pv_selected_invalid": "Home-Connect-Programmauswahl ungültig.",
       "pv_dishwasher_only": "Nur Home-Connect-Geschirrspüler sind für diese Funktion zulässig.",
-      "network_cost_missing_rates": "Für einen Eigentarif beide Leistungspreise größer als null eingeben."
+      "network_cost_missing_rates": "Für einen Eigentarif beide Leistungspreise größer als null eingeben.",
+      "dynamic_loads_require_switches": "Wähle mindestens einen Schalter für die dynamische Abschaltauswahl.",
+      "load_power_sensor_conflict": "Verwende pro Schalter einen eigenen Leistungssensor, nicht den Netzleistungssensor."
     }
   },
   "entity": {
