@@ -14,6 +14,7 @@ from pytest_homeassistant.common import MockConfigEntry
 from custom_components.v15_lastmanagement.const import (
     DOMAIN, CONF_GRID, CONF_LIMIT, CONF_RESERVE, CONF_REVERSED, CONF_LOADS,
     CONF_STALE, CONF_EVCC_CONFIGURED, CONF_EVCC_CURRENT, CONF_EVCC_MODE,
+    CONF_DYNAMIC_LOADS, CONF_LOAD_POWER_SENSORS, CONF_LOAD_MIN_W,
     CONF_EVCC_POWER, CONF_EVCC_PHASES, CONF_EVCC_FIXED_PHASES,
     CONF_EVCC_MIN_A, CONF_EVCC_MAX_A, CONF_EVCC_VOLTAGE, CONF_EVCC_MARGIN_W,
     CONF_EVCC_STABLE_S, CONF_EVCC_STEP_S, CONF_EVCC_ALLOW_PAUSE,
@@ -381,3 +382,45 @@ async def test_real_ha_service_path_reduces_virtual_evcc_current(
 
     assert (CURRENT, "6") in calls
     assert all(option != "now" for _, option in calls)
+
+
+async def test_metered_load_setup_and_selection(hass: HomeAssistant):
+    """Actual HA setup, state reads and optional config flow; no hardware."""
+    set_virtual_states(hass)
+    a, b = "switch.metered_a", "switch.metered_b"
+    pa, pb = "sensor.metered_a_power", "sensor.metered_b_power"
+    for entity in (a, b):
+        hass.states.async_set(entity, "on")
+    hass.states.async_set(pa, "2", {"unit_of_measurement": "W"})
+    hass.states.async_set(pb, "0.8", {"unit_of_measurement": "kW"})
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {**BASE, CONF_LOADS: [a, b], CONF_DYNAMIC_LOADS: True}
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "load_power"
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_LOAD_MIN_W: 10, a: GRID, b: pb}
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"]["base"] == "load_power_sensor_conflict"
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_LOAD_MIN_W: 10, a: pa, b: pb}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    entry = result["result"]
+    assert entry.data[CONF_LOAD_POWER_SENSORS] == {a: pa, b: pb}
+    monitor = hass.data[DOMAIN][entry.entry_id]
+    assert monitor._first_on_switch() == b
+    assert not monitor.enabled
+    hass.states.async_set(pa, "100", {"unit_of_measurement": "W"})
+    await hass.async_block_till_done()
+    assert monitor._first_on_switch() == a
+    hass.states.async_set(pa, "unavailable", {"unit_of_measurement": "W"})
+    await hass.async_block_till_done()
+    assert monitor._first_on_switch() == a
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()

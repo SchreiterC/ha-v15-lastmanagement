@@ -74,3 +74,9 @@ CONF_COST_REGION = "network_costs_region"
 CONF_COST_FIRST = "network_costs_first_cents"
 CONF_COST_HIGHER = "network_costs_higher_cents"
 CONF_COST_MINIMUM = "network_costs_minimum_kw"
+
+# Optional metered switch selection; never changes the configured priority.
+CONF_DYNAMIC_LOADS = "dynamic_load_selection"
+CONF_LOAD_POWER_SENSORS = "load_power_sensors"
+CONF_LOAD_MIN_W = "load_minimum_watts"
+DEFAULT_LOAD_MIN_W = 10

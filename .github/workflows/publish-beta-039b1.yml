@@ -1,0 +1,75 @@
+name: Publish V15 0.3.9 Beta 1
+
+on:
+  push:
+    branches:
+      - feature/metered-load-selection
+    paths:
+      - .github/workflows/publish-beta-039b1.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: v15-beta-039b1-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/feature/metered-load-selection'
+    runs-on: ubuntu-latest
+    env:
+      RELEASE_SHA: 445ffbeb8a6e4e7c9ab11b08462713252375a2f0
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: 445ffbeb8a6e4e7c9ab11b08462713252375a2f0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Verify tested source and version
+        run: |
+          test "$(git rev-parse HEAD)" = "$RELEASE_SHA"
+          python -c "import json; assert json.load(open('custom_components/v15_lastmanagement/manifest.json'))['version'] == '0.3.9b1'"
+          python -m compileall -q custom_components/v15_lastmanagement
+          python -m unittest discover -s tests -q
+      - name: Publish prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view v0.3.9b1 --repo "$GH_REPO" >/dev/null 2>&1; then
+            cat > /tmp/v15-release-notes.md <<'EOF'
+          # V15 Lastmanagement 0.3.9 Beta 1
+
+          **Vorabversion für kontrollierte Praxistests, kein reguläres Release.**
+
+          ## Deutsch
+          - Optionaler, herstellerunabhängiger Einsatz verbrauchsmessender Schalter (z. B. Shelly oder Tasmota).
+          - Explizite Zuordnung von Schalter und Leistungssensor; Zuordnungsvorschlag bei eindeutigem gemeinsamen Gerät.
+          - Einstellbare Standby-Schwelle (Standard 10 W), automatische W/kW-Normalisierung.
+          - Konservatives Rückfallverhalten bei ungültigen oder veralteten Messwerten.
+          - Bisherige Abschaltprioritäten und Wiedereinschaltregeln bleiben unverändert.
+
+          Automatisierte Python-, Home-Assistant-, Hassfest- und HACS-Prüfungen des veröffentlichten Quellstands waren erfolgreich. Der Test mit realen Verbrauchern steht noch aus. Bitte zunächst im Probelauf und mit unkritischen Lasten testen. Die direkte go-e- und Victron-Anbindung ist nicht Bestandteil dieser Beta. Die reguläre Version bleibt 0.3.8.
+
+          Installation: Pre-Release-Option für V15 im Marketplace aktivieren, 0.3.9b1 installieren, Home Assistant neu starten und die Integrationsoptionen prüfen.
+
+          ## English
+          **Prerelease for controlled field testing, not a stable release.**
+          - Optional vendor-independent metered switch shedding.
+          - Explicit switch/power sensor mapping with unambiguous same-device suggestions.
+          - Adjustable standby threshold (default 10 W), W/kW normalization.
+          - Conservative fallback for invalid or stale measurements.
+          - Existing shedding priorities and restoration rules remain unchanged.
+
+          Automated Python, Home Assistant, Hassfest and HACS checks passed for the released source commit. Physical validation is pending. Start with simulation and non-critical loads only. Direct go-e and Victron integrations are not included. The stable release remains 0.3.8.
+          EOF
+            gh release create v0.3.9b1 --repo "$GH_REPO" --target "$RELEASE_SHA" \
+              --title "V15 Lastmanagement 0.3.9 Beta 1 – Verbrauchsmessende Schalter" \
+              --notes-file /tmp/v15-release-notes.md --prerelease --latest=false
+          fi
+          gh release view v0.3.9b1 --repo "$GH_REPO" --json isPrerelease,isDraft,tagName,url \
+            | jq -e '.tagName == "v0.3.9b1" and .isPrerelease == true and .isDraft == false'
+          gh api "repos/$GH_REPO/commits/v0.3.9b1" --jq .sha | grep -Fx "$RELEASE_SHA"

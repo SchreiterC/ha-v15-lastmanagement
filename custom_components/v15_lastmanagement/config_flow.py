@@ -25,6 +25,7 @@ from .const import (
     CONF_RESTART_LIVE, CONF_RESTART_PV,
     CONF_COST_CONFIGURED, CONF_COST_MODE, CONF_COST_REGION,
     CONF_COST_FIRST, CONF_COST_HIGHER, CONF_COST_MINIMUM,
+    CONF_DYNAMIC_LOADS, CONF_LOAD_POWER_SENSORS, CONF_LOAD_MIN_W, DEFAULT_LOAD_MIN_W,
 )
 from .home_connect_support import selectable_pause_buttons, validate_pause_buttons
 from .pv_start_logic import parse_clock
@@ -56,6 +57,7 @@ def schema(values=None, hass=None):
         vol.Required(CONF_STALE, default=values.get(CONF_STALE, DEFAULT_STALE)):
             vol.All(vol.Coerce(int), vol.Range(min=15, max=3600)),
         vol.Optional(CONF_LOADS, default=values.get(CONF_LOADS, [])): loads,
+        vol.Required(CONF_DYNAMIC_LOADS, default=values.get(CONF_DYNAMIC_LOADS, False)): bool,
         vol.Optional(CONF_HC_PAUSE, default=values.get(CONF_HC_PAUSE, [])): hc,
         vol.Required(CONF_RESTORE, default=values.get(CONF_RESTORE, DEFAULT_RESTORE)): bool,
         vol.Required(CONF_RESTORE_STABLE,
@@ -91,6 +93,60 @@ def restore_schema(loads, previous=None):
 
 def restore_description_placeholders(loads):
     return {"switches": "\n".join(f"- `{entity_id}`" for entity_id in loads)}
+
+
+def suggest_load_power_sensors(hass, loads, grid):
+    """Suggest only unambiguous same-device pairs; user must confirm."""
+    registry = er.async_get(hass)
+    entities = tuple(registry.entities.values())
+    result = {}
+    for switch in loads:
+        entry = registry.async_get(switch)
+        if entry is None or not entry.device_id:
+            continue
+        siblings = [e for e in entities if e.device_id == entry.device_id]
+        # Avoid aggregate or wrong-channel suggestions on multi-relay devices.
+        if sum(e.entity_id.startswith("switch.") for e in siblings) != 1:
+            continue
+        candidates = []
+        for sensor in siblings:
+            if (not sensor.entity_id.startswith("sensor.") or sensor.disabled_by is not None
+                    or sensor.entity_id == grid):
+                continue
+            state = hass.states.get(sensor.entity_id)
+            device_class = (
+                getattr(sensor, "device_class", None)
+                or getattr(sensor, "original_device_class", None)
+                or (state.attributes.get("device_class") if state else None)
+            )
+            if device_class == "power":
+                candidates.append(sensor.entity_id)
+        if len(candidates) == 1:
+            result[switch] = candidates[0]
+    return result
+
+
+def load_power_schema(loads, selected, threshold):
+    fields = {
+        vol.Required(CONF_LOAD_MIN_W, default=threshold):
+            vol.All(vol.Coerce(float), vol.Range(min=0, max=5000)),
+    }
+    for switch in loads:
+        fields[vol.Optional(switch, description=(
+            {"suggested_value": selected[switch]} if selected.get(switch) else None
+        ))] = EntitySelector(EntitySelectorConfig(domain="sensor"))
+    return vol.Schema(fields)
+
+
+def load_power_mapping(data, pending):
+    """Never use grid power or one sensor for multiple independent switches."""
+    mapping = {switch: data[switch] for switch in pending.get(CONF_LOADS, [])
+               if data.get(switch)}
+    sensors = list(mapping.values())
+    if (pending[CONF_GRID] in sensors or len(sensors) != len(set(sensors))
+            or any(not sensor.startswith("sensor.") for sensor in sensors)):
+        return None
+    return mapping
 
 
 def evcc_schema(previous=None):
@@ -231,6 +287,8 @@ def pv_start_error(data, hass):
 def validation_error(data, hass=None):
     if data[CONF_RESERVE] >= data[CONF_LIMIT]:
         return "reserve_too_high"
+    if data.get(CONF_DYNAMIC_LOADS) and not data.get(CONF_LOADS):
+        return "dynamic_loads_require_switches"
     if data.get(CONF_RESTORE, False) and not (data.get(CONF_LOADS) or data.get(CONF_HC_PAUSE)):
         return "restore_requires_loads"
     if data.get(CONF_HC_PAUSE) and not data.get(CONF_RESTORE, False):
@@ -264,6 +322,10 @@ class V15ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         return self.async_show_form(step_id="user", data_schema=schema(user_input, self.hass), errors=errors)
 
     async def _continue_setup(self):
+        if (self._pending_data.get(CONF_DYNAMIC_LOADS)
+                and CONF_LOAD_POWER_SENSORS not in self._pending_data):
+            return await self.async_step_load_power()
+        self._pending_data.setdefault(CONF_LOAD_POWER_SENSORS, {})
         if self._pending_data.get(CONF_EVCC_CONFIGURED):
             return await self.async_step_evcc()
         return await self._finish_setup()
@@ -299,6 +361,35 @@ class V15ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 self._pending_data.get(CONF_LOADS, []) + self._pending_data.get(CONF_HC_PAUSE, [])),
             description_placeholders=restore_description_placeholders(
                 self._pending_data.get(CONF_LOADS, []) + self._pending_data.get(CONF_HC_PAUSE, [])),
+        )
+
+    async def async_step_load_power(self, user_input=None):
+        errors = {}
+        loads = list(dict.fromkeys(self._pending_data.get(CONF_LOADS, [])))
+        previous = {}
+        if user_input is not None:
+            mapping = load_power_mapping(user_input, self._pending_data)
+            if mapping is not None:
+                self._pending_data[CONF_LOAD_POWER_SENSORS] = mapping
+                self._pending_data[CONF_LOAD_MIN_W] = user_input[CONF_LOAD_MIN_W]
+                return await self._continue_setup()
+            errors["base"] = "load_power_sensor_conflict"
+        if user_input is not None:
+            selected = user_input
+        else:
+            selected = suggest_load_power_sensors(self.hass, loads, self._pending_data[CONF_GRID])
+            if previous.get(CONF_DYNAMIC_LOADS):
+                # Respect explicit previous choices, including unmapped switches.
+                for switch in previous.get(CONF_LOADS, []):
+                    selected.pop(switch, None)
+                selected.update(previous.get(CONF_LOAD_POWER_SENSORS, {}) or {})
+        return self.async_show_form(
+            step_id="load_power", errors=errors,
+            data_schema=load_power_schema(
+                loads, selected,
+                (user_input or previous).get(CONF_LOAD_MIN_W, DEFAULT_LOAD_MIN_W),
+            ),
+            description_placeholders={"switches": restore_description_placeholders(loads)["switches"]},
         )
 
     async def async_step_evcc(self, user_input=None):
@@ -364,6 +455,10 @@ class V15OptionsFlow(config_entries.OptionsFlow):
         )
 
     async def _continue_options(self):
+        if (self._pending_data.get(CONF_DYNAMIC_LOADS)
+                and CONF_LOAD_POWER_SENSORS not in self._pending_data):
+            return await self.async_step_load_power()
+        self._pending_data.setdefault(CONF_LOAD_POWER_SENSORS, {})
         if self._pending_data.get(CONF_EVCC_CONFIGURED):
             return await self.async_step_evcc()
         return await self._finish_options()
@@ -396,6 +491,35 @@ class V15OptionsFlow(config_entries.OptionsFlow):
             ),
             description_placeholders=restore_description_placeholders(
                 self._pending_data.get(CONF_LOADS, []) + self._pending_data.get(CONF_HC_PAUSE, [])),
+        )
+
+    async def async_step_load_power(self, user_input=None):
+        errors = {}
+        loads = list(dict.fromkeys(self._pending_data.get(CONF_LOADS, [])))
+        previous = self._previous
+        if user_input is not None:
+            mapping = load_power_mapping(user_input, self._pending_data)
+            if mapping is not None:
+                self._pending_data[CONF_LOAD_POWER_SENSORS] = mapping
+                self._pending_data[CONF_LOAD_MIN_W] = user_input[CONF_LOAD_MIN_W]
+                return await self._continue_options()
+            errors["base"] = "load_power_sensor_conflict"
+        if user_input is not None:
+            selected = user_input
+        else:
+            selected = suggest_load_power_sensors(self.hass, loads, self._pending_data[CONF_GRID])
+            if previous.get(CONF_DYNAMIC_LOADS):
+                # Respect explicit previous choices, including unmapped switches.
+                for switch in previous.get(CONF_LOADS, []):
+                    selected.pop(switch, None)
+                selected.update(previous.get(CONF_LOAD_POWER_SENSORS, {}) or {})
+        return self.async_show_form(
+            step_id="load_power", errors=errors,
+            data_schema=load_power_schema(
+                loads, selected,
+                (user_input or previous).get(CONF_LOAD_MIN_W, DEFAULT_LOAD_MIN_W),
+            ),
+            description_placeholders={"switches": restore_description_placeholders(loads)["switches"]},
         )
 
     async def async_step_evcc(self, user_input=None):

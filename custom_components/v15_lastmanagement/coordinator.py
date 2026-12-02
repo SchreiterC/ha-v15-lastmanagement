@@ -20,9 +20,11 @@ from .const import (
     CONF_RESTORE_STABLE, CONF_RESTORE_MIN_OFF, CONF_RESTORE_MARGIN,
     DEFAULT_RESTORE, DEFAULT_RESTORE_STABLE, DEFAULT_RESTORE_MIN_OFF,
     DEFAULT_RESTORE_MARGIN,
+    CONF_DYNAMIC_LOADS, CONF_LOAD_POWER_SENSORS, CONF_LOAD_MIN_W, DEFAULT_LOAD_MIN_W,
 )
 from .math_v15 import quarter_start, calculate
 from .restore_logic import power_headroom_ok, periods_satisfied
+from .load_power_logic import choose_switch
 from .evcc_control import V15EvccController
 from .home_connect_support import V15HomeConnectController
 from .pv_start import V15PvStartController
@@ -46,6 +48,14 @@ class V15Monitor:
         self.config = {**entry.data, **entry.options}
         self.grid_entity = self.config[CONF_GRID]
         self.load_entities = list(dict.fromkeys(self.config.get(CONF_LOADS, [])))
+        self.dynamic_load_selection = bool(self.config.get(CONF_DYNAMIC_LOADS, False))
+        configured_sensors = self.config.get(CONF_LOAD_POWER_SENSORS, {}) or {}
+        self.load_power_sensors = {
+            switch: sensor for switch, sensor in configured_sensors.items()
+            if self.dynamic_load_selection and switch in self.load_entities
+            and isinstance(sensor, str) and sensor.startswith("sensor.")
+            and sensor != self.grid_entity
+        }
         self.listeners = []
         self.subscribers = []
         self.enabled = False  # No actuation on restart or reload.
@@ -127,11 +137,11 @@ class V15Monitor:
             return None
 
     def _first_on_switch(self):
-        for entity_id in self.load_entities:
-            state = self.hass.states.get(entity_id)
-            if state is not None and state.state == STATE_ON:
-                return entity_id
-        return None
+        return choose_switch(
+            self.load_entities, self.hass.states.get, self.load_power_sensors,
+            float(self.config.get(CONF_LOAD_MIN_W, DEFAULT_LOAD_MIN_W)),
+            dt_util.utcnow(), int(self.config.get(CONF_STALE, DEFAULT_STALE)),
+        )
 
     def _last_managed_off(self):
         """Restore in reverse shedding order (last shed, first restored)."""
@@ -304,7 +314,9 @@ class V15Monitor:
         elif not trusted:
             reason = "Messabdeckung noch unzureichend (mind. 60 s und 95 %)"
         elif risky and not (candidate or hc_candidate):
-            reason = "Grenzwert gefährdet, kein konfigurierter Schalter eingeschaltet"
+            reason = ("Grenzwert gefährdet, kein geeigneter Abschaltkandidat"
+                      if self.dynamic_load_selection else
+                      "Grenzwert gefährdet, kein konfigurierter Schalter eingeschaltet")
         elif risky and self.enabled:
             reason = "Aktive Abschaltung freigegeben"
         elif risky and self.simulation:
@@ -477,6 +489,10 @@ class V15Monitor:
         if self.evcc.observed_entities:
             self.listeners.append(async_track_state_change_event(
                 self.hass, self.evcc.observed_entities, self.update
+            ))
+        if self.load_power_sensors:
+            self.listeners.append(async_track_state_change_event(
+                self.hass, list(set(self.load_power_sensors.values())), self.update
             ))
         if self.load_entities:
             self.listeners.append(async_track_state_change_event(

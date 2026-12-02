@@ -1,0 +1,80 @@
+"""Metered load selection without a Home Assistant runtime."""
+import importlib.util
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from types import SimpleNamespace
+import unittest
+
+spec = importlib.util.spec_from_file_location(
+    "load_power_logic", Path(__file__).resolve().parents[1]
+    / "custom_components/v15_lastmanagement/load_power_logic.py"
+)
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+
+
+class TestLoadSelection(unittest.TestCase):
+    def setUp(self):
+        self.now = datetime(2026, 11, 29, 12, 0, tzinfo=timezone.utc)
+        self.states = {}
+        for switch in ("switch.a", "switch.b", "switch.c"):
+            self.states[switch] = SimpleNamespace(
+                state="on", last_changed=self.now - timedelta(seconds=30)
+            )
+        self.mapping = {"switch.a": "sensor.a", "switch.b": "sensor.b"}
+        self.set_power("sensor.a", 3)
+        self.set_power("sensor.b", 800)
+
+    def set_power(self, entity, value, unit="W", age=0):
+        self.states[entity] = SimpleNamespace(
+            state=str(value), attributes={"unit_of_measurement": unit},
+            last_updated=self.now - timedelta(seconds=age),
+        )
+
+    def choose(self, mapping=None, minimum=10):
+        return mod.choose_switch(
+            ["switch.a", "switch.b", "switch.c"], self.states.get,
+            self.mapping if mapping is None else mapping, minimum, self.now, 120,
+        )
+
+    def test_priority_and_standby(self):
+        self.assertEqual(self.choose(), "switch.b")
+        self.set_power("sensor.a", 40)
+        self.assertEqual(self.choose(), "switch.a")
+        self.set_power("sensor.a", 10)
+        self.assertEqual(self.choose(), "switch.b")
+
+    def test_static_unmapped_and_off(self):
+        self.assertEqual(self.choose({}), "switch.a")
+        self.set_power("sensor.b", 0)
+        self.assertEqual(self.choose(), "switch.c")
+        self.states["switch.c"].state = "off"
+        self.assertIsNone(self.choose())
+        self.states["switch.a"].state = "off"
+        self.set_power("sensor.a", 800)
+        self.assertIsNone(self.choose())
+
+    def test_invalid_and_stale_fall_back_to_priority(self):
+        for value, unit, age in (
+            ("unknown", "W", 0), ("unavailable", "W", 0), (0, "kWh", 0),
+            ("nan", "W", 0), ("inf", "W", 0), (-5, "W", 0),
+            (0, "W", 121), (0, "W", -10), (0, "W", 31),
+        ):
+            with self.subTest(value=value, unit=unit, age=age):
+                self.set_power("sensor.a", value, unit, age)
+                self.assertEqual(self.choose(), "switch.a")
+        del self.states["sensor.a"]
+        self.assertEqual(self.choose(), "switch.a")
+
+    def test_kw_and_fresh_repeated_measurement(self):
+        self.set_power("sensor.a", 0.005, "kW")
+        self.assertEqual(self.choose(), "switch.b")
+        self.set_power("sensor.a", 0.015, "kW")
+        self.assertEqual(self.choose(), "switch.a")
+        self.set_power("sensor.a", 0, age=300)
+        self.states["sensor.a"].last_reported = self.now
+        self.assertEqual(self.choose(), "switch.b")
+
+
+if __name__ == "__main__":
+    unittest.main()
