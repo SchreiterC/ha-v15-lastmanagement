@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - dev/evcc-simulator
+      - feature/metered-load-selection
   pull_request: {}
   workflow_dispatch:
 
