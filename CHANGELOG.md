@@ -1,3 +1,13 @@
+## 0.4.0 (2026-12-02) – Verbrauchsmessende Schalter / Metered load selection
+
+- Optional, manufacturer-independent dynamic shedding of explicitly approved switches with active-power sensors (e.g. Shelly, Tasmota).
+- Explicit sensor-to-switch mapping, with suggestions only for unambiguous same-device matches.
+- Configurable standby threshold (default 10 W) and W/kW normalization. Fresh, valid readings at or below the threshold skip that switch; missing, invalid or stale readings retain static selection.
+- Existing shedding priorities, conservative restoration estimates, and restart safety policies remain unchanged.
+- The new feature is opt-in and experimental pending documented physical validation. Use simulation first and only approved non-critical loads.
+- German/English configuration and documentation. Direct go-e and Victron integrations are not included.
+- Regular release; the publication workflow requires Python, Hassfest, HACS and isolated Home Assistant runtime checks.
+
 ## 0.3.6 (2026-11-19)
 
 - Experimental optional Home Connect PauseProgram/ResumeProgram support through existing Home Assistant entities.

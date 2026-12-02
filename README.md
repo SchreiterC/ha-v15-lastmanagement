@@ -1,6 +1,6 @@
-> **Development preview 0.3.9b1 (not yet released): optional metered load selection.** The stable version remains 0.3.8.
+> **Neu in 0.4.0 / New in 0.4.0:** Optionale herstellerunabhängige dynamische Abschaltauswahl mit Leistungssensoren. / Optional vendor-independent metered load selection. Die neue Funktion bleibt bis zum dokumentierten Hardware-Praxistest experimentell. / This new feature remains experimental pending documented physical validation.
 
-### Dynamische Abschaltauswahl / Metered load selection (beta)
+### Dynamische Abschaltauswahl / Metered load selection (experimentell / experimental)
 
 Aktiviere in den V15-Optionen die dynamische Abschaltauswahl und ordne den ausdrücklich freigegebenen Schaltern optional ihre Wirkleistungssensoren (W/kW) zu. Eindeutige Zuordnungen werden vorgeschlagen und müssen bestätigt werden. Bei mehrkanaligen Geräten ist eine manuelle Zuordnung notwendig. Die bestehende Abschaltpriorität bleibt unverändert. Bei einem frischen, gültigen Messwert bis einschließlich des einstellbaren Schwellenwerts (Standard 10 W) wird der Verbraucher übersprungen. Ohne gültige aktuelle Messung gilt die bisherige statische Auswahl. Die Wiedereinschaltung verwendet weiterhin die konservativ konfigurierte Maximalleistung. Nur unkritische, ausdrücklich freigegebene Verbraucher steuern.
 
@@ -12,7 +12,7 @@ Enable optional dynamic shedding in V15 options and assign the actual active-pow
 
 ![V15 Logo](custom_components/v15_lastmanagement/brand/logo.png)
 
-> **Version 0.3.8** · Die Kernfunktion zur Viertelstunden-Laststeuerung bleibt unverändert. PV-Start, evcc/Home Connect und die österreichische Netzentgelt-Vorschau sind optional; experimentelle Funktionen bieten keine garantierte Lastspitzenbegrenzung.
+> **Version 0.4.0** · Die Kernfunktion zur Viertelstunden-Laststeuerung bleibt unverändert. Dynamische Abschaltauswahl, PV-Start, evcc/Home Connect und die österreichische Netzentgelt-Vorschau sind optional; experimentelle Funktionen bieten keine garantierte Lastspitzenbegrenzung.
 
 ---
 
@@ -21,7 +21,7 @@ Enable optional dynamic shedding in V15 options and assign the actual active-pow
 
 ### Überblick
 
-**V15 Lastmanagement 0.3.8** ist eine Home-Assistant-Integration zur Überwachung und vorsichtigen Begrenzung von Netzbezugs-Leistungsspitzen innerhalb fester Viertelstunden (00/15/30/45 Minuten). Aus dem gemessenen Netzbezug ermittelt V15 die bisherige Viertelstundenenergie, die Prognose und ein konservatives Leistungsbudget. Bei drohender Überschreitung können ausdrücklich ausgewählte, **unkritische** Verbraucher abgeschaltet werden.
+**V15 Lastmanagement 0.4.0** ist eine Home-Assistant-Integration zur Überwachung und vorsichtigen Begrenzung von Netzbezugs-Leistungsspitzen innerhalb fester Viertelstunden (00/15/30/45 Minuten). Aus dem gemessenen Netzbezug ermittelt V15 die bisherige Viertelstundenenergie, die Prognose und ein konservatives Leistungsbudget. Bei drohender Überschreitung können ausdrücklich ausgewählte, **unkritische** Verbraucher abgeschaltet werden.
 
 Die Lastabschaltung, ihre optionale Rückschaltung und die Diagnose bilden die Kernfunktion. **Experimentell und nur nach ausdrücklicher Aktivierung** sind die evcc-Steuerung, die Home-Connect-Pause/Fortsetzung und der PV-optimierte Geschirrspülerstart. Die österreichische Netzentgelt-Anzeige ist ein **unverbindliches Informationsmodell**, kein Abrechnungsdienst.
 
@@ -43,13 +43,13 @@ Die Lastabschaltung, ihre optionale Rückschaltung und die Diagnose bilden die K
 
 ### Installation und Aktualisierung
 
-**Voraussetzung: Home Assistant 2026.11 oder neuer.** Die reguläre Version ist **0.3.8**; für dieses Release ist keine Pre-release-Option nötig.
+**Voraussetzung: Home Assistant 2026.11 oder neuer.** Die reguläre Version ist **0.4.0**; für dieses Release ist keine Pre-release-Option nötig.
 
 <!-- ha-marketplace:exclude-start -->
 [![Im Home Assistant Marketplace öffnen](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=SchreiterC&repository=ha-v15-lastmanagement&category=integration)
 
 1. [V15 Lastmanagement im Home Assistant Marketplace öffnen](https://my.home-assistant.io/redirect/marketplace_repository/?owner=SchreiterC&repository=ha-v15-lastmanagement&category=integration). Falls V15 im Katalog nicht zu finden ist, unter **Einstellungen → Marketplace → Add from link** die Adresse `https://github.com/SchreiterC/ha-v15-lastmanagement` hinzufügen. Für benutzerdefinierte Repositories kann eine GitHub-Verbindung erforderlich sein.
-2. Im Marketplace die **reguläre Version 0.3.8** installieren beziehungsweise die vorhandene Installation auf diese Version aktualisieren.
+2. Im Marketplace die **reguläre Version 0.4.0** installieren beziehungsweise die vorhandene Installation auf diese Version aktualisieren.
 3. **Home Assistant vollständig neu starten.**
 4. Bei Neuinstallation unter **Einstellungen → Geräte & Dienste** V15 einrichten. Bei Updates die vorhandene Integration **nicht löschen**; die bisherigen Konfigurationen und Entitätskennungen sollen erhalten bleiben.
 5. Neue optionale Funktionen unter **V15 Lastmanagement → Konfigurieren** bewusst aktivieren. Nach dem Update die vorhandenen Einstellungen und die Diagnosesensoren prüfen.
@@ -156,7 +156,7 @@ Die evcc-Funktion verwendet **vorhandene Home-Assistant-Entitäten** einer evcc-
 
 ### Österreichische Netz-Leistungsentgelte (optionales Informationsmodell)
 
-Version 0.3.8 bietet eine **rein lesende** Kostenanzeige für österreichische Anschlüsse auf **Netzebene 7**. Es werden **14 Netzbereiche** unterschieden: die neun Bundesland-Netzbereiche sowie **Klagenfurt, Linz, Graz, Innsbruck und Kleinwalsertal**. Diese Netzbereiche entsprechen nicht immer exakt den Bundeslandgrenzen.
+Version 0.4.0 bietet eine **rein lesende** Kostenanzeige für österreichische Anschlüsse auf **Netzebene 7**. Es werden **14 Netzbereiche** unterschieden: die neun Bundesland-Netzbereiche sowie **Klagenfurt, Linz, Graz, Innsbruck und Kleinwalsertal**. Diese Netzbereiche entsprechen nicht immer exakt den Bundeslandgrenzen.
 
 **Tarifgrundlagen:**
 
@@ -208,7 +208,7 @@ Der Quellcode steht unter der **MIT-Lizenz**. Das V15-Logo ist eine projektbezog
 
 ### Overview
 
-**V15 Lastmanagement 0.3.8** is a Home Assistant integration for monitoring and cautiously limiting grid-import demand peaks within fixed 15-minute intervals (00/15/30/45 minutes). Based on measured grid import, V15 calculates the energy used so far in the current interval, a forecast and a conservative power budget. When the budget is at risk, it can switch off explicitly selected, **non-critical** appliances.
+**V15 Lastmanagement 0.4.0** is a Home Assistant integration for monitoring and cautiously limiting grid-import demand peaks within fixed 15-minute intervals (00/15/30/45 minutes). Based on measured grid import, V15 calculates the energy used so far in the current interval, a forecast and a conservative power budget. When the budget is at risk, it can switch off explicitly selected, **non-critical** appliances.
 
 Load shedding, optional load restoration and diagnostics are the core functions. **Experimental and explicitly opt-in** features include evcc control, Home Connect pause/resume and photovoltaic (PV)-optimized dishwasher starting. The Austrian network-charge display is a **nonbinding informational model**, not a billing service.
 
@@ -230,13 +230,13 @@ Load shedding, optional load restoration and diagnostics are the core functions.
 
 ### Installation and updates
 
-**Requirement: Home Assistant 2026.11 or later.** The regular version is **0.3.8**; it does not require enabling prereleases.
+**Requirement: Home Assistant 2026.11 or later.** The regular version is **0.4.0**; it does not require enabling prereleases.
 
 <!-- ha-marketplace:exclude-start -->
 [![Open in the Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=SchreiterC&repository=ha-v15-lastmanagement&category=integration)
 
 1. [Open V15 Lastmanagement in the Home Assistant Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=SchreiterC&repository=ha-v15-lastmanagement&category=integration). If V15 is not listed, use **Settings → Marketplace → Add from link** and add `https://github.com/SchreiterC/ha-v15-lastmanagement`. Custom repositories may require a GitHub connection.
-2. Install the **regular version 0.3.8** through the Marketplace, or update an existing installation to this version.
+2. Install the **regular version 0.4.0** through the Marketplace, or update an existing installation to this version.
 3. **Restart Home Assistant completely.**
 4. For a new installation, configure V15 under **Settings → Devices & services**. When upgrading, **do not delete** the existing integration; previous configuration and entity identifiers should be retained.
 5. Deliberately enable any new optional features under **V15 Lastmanagement → Configure**. Check previous settings and diagnostic sensors after upgrading.
@@ -324,7 +324,7 @@ The evcc feature uses **existing Home Assistant entities** provided by an evcc i
 
 ### Austrian grid-capacity charges (optional informational model)
 
-Version 0.3.8 provides **read-only** cost estimates for Austrian connections at **grid level 7**. It distinguishes **14 network areas**: the nine federal-state areas plus **Klagenfurt, Linz, Graz, Innsbruck and Kleinwalsertal**. These network areas do not necessarily follow federal-state borders exactly.
+Version 0.4.0 provides **read-only** cost estimates for Austrian connections at **grid level 7**. It distinguishes **14 network areas**: the nine federal-state areas plus **Klagenfurt, Linz, Graz, Innsbruck and Kleinwalsertal**. These network areas do not necessarily follow federal-state borders exactly.
 
 **Tariff sources:**
 
