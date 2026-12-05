@@ -1,4 +1,4 @@
-"""Experimental, independently armed PV start of a Home Connect dishwasher.
+"""Optional, independently armed PV start of a Home Connect dishwasher.
 
 No StartProgram is issued without a one-shot input_boolean, a selected
 dishwasher program, positive V15 headroom, current metering and an explicit

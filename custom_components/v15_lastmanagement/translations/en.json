@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Configure V15 Lastmanagement",
-        "description": "Select the grid power sensor and loads eligible for control. **Automatic load restoration** applies only to appliances V15 itself switched off during the current run. The two **resume after restart** options instead restore the live-control switch states for load shedding and PV start control. Both are disabled by default.\n\n**Home Connect pause/resume is experimental and requires automatic load restoration.**",
+        "description": "Select the grid power sensor and loads eligible for control. **Automatic load restoration** applies only to appliances V15 itself switched off during the current run. The two **resume after restart** options instead restore the live-control switch states for load shedding and PV start control. Both are disabled by default.\n\n**Home Connect pause/resume is optional and requires automatic load restoration.**",
         "data": {
           "grid_sensor": "Grid power sensor",
           "limit_kw": "15-minute average demand threshold (kW)",
@@ -17,8 +17,8 @@
           "restore_min_off_seconds": "Minimum off duration per load (seconds)",
           "restore_margin_watts": "Additional power margin for restoration (W)",
           "evcc_configured": "Configure optional evcc charging-point control",
-          "home_connect_pause_buttons": "Home Connect PauseProgram buttons (experimental)",
-          "pv_start_configured": "Configure experimental PV-optimized Home Connect program start",
+          "home_connect_pause_buttons": "Home Connect PauseProgram buttons (optional)",
+          "pv_start_configured": "Configure PV-optimized Home Connect program start",
           "restore_live_control_on_restart": "Resume load shedding after restart (only if previously enabled)",
           "restore_pv_start_on_restart": "Resume PV start control after restart (only if previously enabled)",
           "network_costs_configured": "Configure optional Austrian grid capacity charge preview",
@@ -82,7 +82,7 @@
       },
       "pv_start": {
         "title": "Configure dishwasher PV start",
-        "description": "**Experimental:** Separate live enable and one-shot authorization are mandatory. No automatic start after HA restart or when readings are invalid. Disable other automations starting this dishwasher.",
+        "description": "Separate live enable and one-shot authorization are mandatory. No automatic start after HA restart or when readings are invalid. Disable other automations starting this dishwasher.",
         "data": {
           "pv_selected_program": "Home Connect dishwasher selected-program entity",
           "pv_start_arm": "One-shot input boolean start authorization",
@@ -163,7 +163,7 @@
     "step": {
       "init": {
         "title": "V15 Lastmanagement – Settings",
-        "description": "Configure load shedding and automatic load restoration. When restoration is enabled, a separate page requests the estimated maximum power (W) of each selected load. Changing settings resets previous load-restoration ownership.\n\n**The two restart options only re-enable previously enabled V15 controllers; they do not restore shed loads or a previous dishwasher start authorization.**\n\n**Home Connect pause/resume is experimental and requires automatic load restoration.**",
+        "description": "Configure load shedding and automatic load restoration. When restoration is enabled, a separate page requests the estimated maximum power (W) of each selected load. Changing settings resets previous load-restoration ownership.\n\n**The two restart options only re-enable previously enabled V15 controllers; they do not restore shed loads or a previous dishwasher start authorization.**\n\n**Home Connect pause/resume is optional and requires automatic load restoration.**",
         "data": {
           "grid_sensor": "Grid power sensor",
           "limit_kw": "15-minute average demand threshold (kW)",
@@ -176,8 +176,8 @@
           "restore_min_off_seconds": "Minimum off duration per load (seconds)",
           "restore_margin_watts": "Additional power margin for restoration (W)",
           "evcc_configured": "Configure optional evcc charging-point control",
-          "home_connect_pause_buttons": "Home Connect PauseProgram buttons (experimental)",
-          "pv_start_configured": "Configure experimental PV-optimized Home Connect program start",
+          "home_connect_pause_buttons": "Home Connect PauseProgram buttons (optional)",
+          "pv_start_configured": "Configure PV-optimized Home Connect program start",
           "restore_live_control_on_restart": "Resume load shedding after restart (only if previously enabled)",
           "restore_pv_start_on_restart": "Resume PV start control after restart (only if previously enabled)",
           "network_costs_configured": "Configure optional Austrian grid capacity charge preview",
@@ -241,7 +241,7 @@
       },
       "pv_start": {
         "title": "Configure dishwasher PV start",
-        "description": "**Experimental:** Separate live enable and one-shot authorization are mandatory. No automatic start after HA restart or when readings are invalid. Disable other automations starting this dishwasher.",
+        "description": "Separate live enable and one-shot authorization are mandatory. No automatic start after HA restart or when readings are invalid. Disable other automations starting this dishwasher.",
         "data": {
           "pv_selected_program": "Home Connect dishwasher selected-program entity",
           "pv_start_arm": "One-shot input boolean start authorization",

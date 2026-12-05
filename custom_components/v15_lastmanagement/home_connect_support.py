@@ -1,4 +1,4 @@
-"""Experimental Home Connect PauseProgram/ResumeProgram adapter using Home Assistant entities only.
+"""Optional Home Connect PauseProgram/ResumeProgram adapter using Home Assistant entities only.
 
 Cloud commands are not reliable real-time demand reduction. V15 never invokes
 StopProgram or StartProgram. Ownership is ephemeral and lost on reload.
