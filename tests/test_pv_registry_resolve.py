@@ -73,6 +73,17 @@ class TestPvRegistryResolve(unittest.TestCase):
         self.assertIsNone(self.pv.finish_time)
         self.assertEqual(self.pv.missing_entities, [])
 
+    def test_power_switch_optional_and_same_device(self):
+        power = record("switch.neff_power", "abc-BSH.Common.Setting.PowerState",
+                       translation="power")
+        self.pv.resolve(FakeRegistry(self.entries + [power]))
+        self.assertEqual(self.pv.power, power.entity_id)
+        self.assertIn(power.entity_id, self.pv.observed_entities)
+        other = SimpleNamespace(**{**vars(power), "device_id": "device-b"})
+        self.pv.resolve(FakeRegistry(self.entries + [other]))
+        self.assertIsNone(self.pv.power)
+        self.assertEqual(self.pv.missing_entities, [])
+
     def test_registry_translation_fallback_for_known_device(self):
         changed = []
         for e in self.entries:

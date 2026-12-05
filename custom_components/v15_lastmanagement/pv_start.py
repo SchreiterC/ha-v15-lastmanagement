@@ -28,6 +28,7 @@ REMOTE = "BSH.Common.Status.RemoteControlActive"
 REMOTE_START = "BSH.Common.Status.RemoteControlStartAllowed"
 CONNECTED = "BSH.Common.Event.ApplianceConnected"
 FINISH_TIME = "BSH.Common.Option.RemainingProgramTime"
+POWER = "BSH.Common.Setting.PowerState"
 
 
 class V15PvStartController:
@@ -40,6 +41,9 @@ class V15PvStartController:
         # from the previous Home Assistant runtime.
         self.require_fresh_arm = False
         self.arm_seen_off = False
+        self.arm_day = None
+        self.wake_attempted = False
+        self.wake_until = None
         self.last_attempt = None
         self.pending_until = None
         self.stable_since = None
@@ -54,6 +58,7 @@ class V15PvStartController:
         self.remote_start = None
         self.connectivity = None
         self.finish_time = None
+        self.power = None
         self.device_id = None
         if self.configured:
             self.resolve()
@@ -78,6 +83,7 @@ class V15PvStartController:
         self.remote_start = None
         self.connectivity = None
         self.finish_time = None
+        self.power = None
         self.device_id = None
         self.missing_entities = []
         if entry is None or entry.platform != "home_connect" or entry.disabled_by is not None:
@@ -127,6 +133,8 @@ class V15PvStartController:
         )
         # Optional, read-only sensor; never a prerequisite for appliance control.
         self.finish_time = lookup("sensor", FINISH_TIME, "program_finish_time")
+        # Optional power control, resolved only on the selected appliance.
+        self.power = lookup("switch", POWER, "power")
         self.missing_entities = [
             name for name, value in (
                 ("operation_state", self.operation),
@@ -147,7 +155,7 @@ class V15PvStartController:
     def observed_entities(self):
         return list(dict.fromkeys(e for e in (
             self.selected, self.operation, self.door, self.remote, self.remote_start,
-            self.connectivity, self.finish_time, self.m.config.get(CONF_PV_ARM),
+            self.connectivity, self.finish_time, self.power, self.m.config.get(CONF_PV_ARM),
             self.m.config.get(CONF_PV_FORECAST),
             self.m.config.get(CONF_PV_FORECAST_TOMORROW)) if e))
 
@@ -156,6 +164,7 @@ class V15PvStartController:
         self.stable_since = None
         self.require_fresh_arm = False
         self.arm_seen_off = False
+        self._reset_arm()
         self.last_reason = reason
 
     def restore_live_enable(self):
@@ -163,6 +172,7 @@ class V15PvStartController:
         self.enabled = True
         self.require_fresh_arm = True
         self.arm_seen_off = False
+        self._reset_arm()
         self.stable_since = None
         self.last_reason = "Warte nach Neustart auf neue Startfreigabe"
 
@@ -191,7 +201,15 @@ class V15PvStartController:
         state = self._state(entity)
         return state is not None and state.state == expected
 
-    def _ready(self):
+    def _reset_arm(self):
+        self.arm_day = None
+        self.wake_attempted = False
+        self.wake_until = None
+
+    def _overdue(self, now):
+        return self.arm_day is not None and self.arm_day < now.date()
+
+    def _ready(self, *, check_power=True):
         if not all((self.selected, self.operation, self.door, self.remote,
                     self.remote_start, self.connectivity, self.device_id)):
             return False
@@ -204,7 +222,13 @@ class V15PvStartController:
                 and door is not None and door.state in ("closed", "locked")
                 and self._is(self.remote, "on")
                 and self._is(self.remote_start, "on")
-                and self._is(self.connectivity, "on"))
+                and self._is(self.connectivity, "on")
+                and (not check_power or self.power is None or self._is(self.power, "on")))
+
+    def _can_prepare(self):
+        return (self._ready(check_power=False)
+                and (self.power is None or self._is(self.power, "on")
+                     or self._is(self.power, "off")))
 
     def _forecast(self, key):
         state = self._state(self.m.config.get(key))
@@ -253,7 +277,7 @@ class V15PvStartController:
         if operation in reported:
             result["status"] = reported[operation]
             return
-        if self.busy or self.pending_until is not None:
+        if self.busy or self.pending_until is not None or self.wake_until is not None:
             result["status"] = "starting"
             return
         if not self._is(self.m.config.get(CONF_PV_ARM), "on"):
@@ -267,7 +291,7 @@ class V15PvStartController:
         if self.require_fresh_arm:
             result["status"] = "fresh_arm_required"
             return
-        if not self._ready():
+        if not self._can_prepare():
             result["status"] = "not_ready"
             return
         duration = int(self.m.config[CONF_PV_DURATION])
@@ -277,14 +301,13 @@ class V15PvStartController:
             now, self.m.config[CONF_PV_EARLIEST],
             self.m.config[CONF_PV_DEADLINE], duration,
             float(self.m.config[CONF_PV_MIN_WH]),
+            overdue=self._overdue(now),
         )
         # Duration is elapsed time, including across a daylight-saving change.
         end = datetime.fromtimestamp(
             start.timestamp() + duration * 60, tz=start.tzinfo
         )
-        if start.date() != now.date():
-            status = "waiting_tomorrow"
-        elif start > now:
+        if start > now:
             status = "waiting_pv"
         else:
             status = "waiting_conditions"
@@ -313,16 +336,38 @@ class V15PvStartController:
             self.stable_since = None
             return
         if not self._is(self.m.config.get(CONF_PV_ARM), "on"):
+            self._reset_arm()
             self.last_reason = "Warte auf einmalige Startfreigabe"
             self.stable_since = None
             return
-        if not self._ready():
+        if self.arm_day is None:
+            self.arm_day = now.date()
+        if self._is(self.operation, "run"):
+            # A manual start consumes the one-shot authorization too.
+            self.busy = True
+            self.m.hass.async_create_task(self.async_clear_manual_arm())
+            return
+        if self.wake_until is not None:
+            if self._is(self.power, "on"):
+                self.wake_until = None
+                self.stable_since = None
+            elif now < self.wake_until:
+                self.last_reason = "Warte auf Einschaltbestätigung"
+                return
+            else:
+                self.wake_until = None
+        if self.power and self._is(self.power, "off") and self.wake_attempted:
+            self.last_reason = "Einschalten nicht bestätigt; Gerät manuell einschalten"
+            self.stable_since = None
+            return
+        if not self._can_prepare():
             self.last_reason = "Gerät ist nicht fernstartbereit"
             self.stable_since = None
             return
         if not start_allowed(
             now, plan, self.m.config[CONF_PV_EARLIEST],
             self.m.config[CONF_PV_DEADLINE], float(self.m.config[CONF_PV_MIN_WH]),
+            overdue=self._overdue(now),
         ):
             self.last_reason = "Warte auf PV-Zeitfenster oder spätesten Start"
             self.stable_since = None
@@ -370,12 +415,13 @@ class V15PvStartController:
                     or watts is None or cal is None or cal["at_risk"]
                     or not self._is(self.m.config.get(CONF_PV_ARM), "on")
                     or self.require_fresh_arm
-                    or not self._ready()):
+                    or not self._can_prepare()):
                 return
             plan = self._plan(now)
             if not start_allowed(now, plan, self.m.config[CONF_PV_EARLIEST],
                                  self.m.config[CONF_PV_DEADLINE],
-                                 float(self.m.config[CONF_PV_MIN_WH])):
+                                 float(self.m.config[CONF_PV_MIN_WH]),
+                                 overdue=self._overdue(now)):
                 return
             if not power_headroom_ok(
                 watts, cal["budget_kw"], float(self.m.config[CONF_PV_WATTS]),
@@ -383,6 +429,27 @@ class V15PvStartController:
             ):
                 return
             if self.stable_since is None or (now - self.stable_since).total_seconds() < int(self.m.config[CONF_PV_STABLE]):
+                return
+            if self.power and self._is(self.power, "off"):
+                if self.wake_attempted:
+                    return
+                if not self.m.hass.services.has_service("switch", "turn_on"):
+                    self.last_reason = "Einschaltdienst nicht verfügbar"
+                    return
+                # One wake attempt per authorization. Do not consume consent
+                # until actual start; reevaluate all guards on a later update.
+                self.wake_attempted = True
+                self.wake_until = now + timedelta(seconds=60)
+                try:
+                    await self.m.hass.services.async_call(
+                        "switch", "turn_on", {"entity_id": self.power}, blocking=True)
+                    self.last_reason = "Warte auf Einschaltbestätigung"
+                except Exception:
+                    _LOGGER.exception("V15 dishwasher wake failed")
+                    self.wake_until = None
+                    self.last_reason = "Einschalten fehlgeschlagen; Gerät manuell einschalten"
+                return
+            if not self._ready():
                 return
             self.last_attempt = now.isoformat()
             await self.m.hass.services.async_call(
@@ -404,6 +471,24 @@ class V15PvStartController:
             self.pending_until = None
             self.last_reason = "Home-Connect-Start fehlgeschlagen; keine Wiederholung"
             await self._notify_failure()
+        finally:
+            self.busy = False
+            self.stable_since = None
+            self.m.notify()
+
+    async def async_clear_manual_arm(self):
+        """Consume consent when the authorized appliance is already running."""
+        try:
+            if (self.enabled and not self.m.simulation and not self.m.demo_data
+                    and not self.require_fresh_arm and self._is(self.operation, "run")
+                    and self._is(self.m.config.get(CONF_PV_ARM), "on")):
+                await self.m.hass.services.async_call(
+                    "input_boolean", "turn_off",
+                    {"entity_id": self.m.config[CONF_PV_ARM]}, blocking=True)
+                self.last_reason = "Manueller Programmstart erkannt"
+        except Exception:
+            _LOGGER.exception("V15 failed to clear authorization after manual start")
+            self.last_reason = "Manueller Start: Startfreigabe konnte nicht zurückgesetzt werden"
         finally:
             self.busy = False
             self.stable_since = None
