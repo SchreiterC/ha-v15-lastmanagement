@@ -23,7 +23,7 @@ Enable optional dynamic shedding in V15 options and assign the actual active-pow
 
 **V15 Lastmanagement 0.4.0** ist eine Home-Assistant-Integration zur Überwachung und vorsichtigen Begrenzung von Netzbezugs-Leistungsspitzen innerhalb fester Viertelstunden (00/15/30/45 Minuten). Aus dem gemessenen Netzbezug ermittelt V15 die bisherige Viertelstundenenergie, die Prognose und ein konservatives Leistungsbudget. Bei drohender Überschreitung können ausdrücklich ausgewählte, **unkritische** Verbraucher abgeschaltet werden.
 
-Die Lastabschaltung, ihre optionale Rückschaltung und die Diagnose bilden die Kernfunktion. **Experimentell und nur nach ausdrücklicher Aktivierung** sind die evcc-Steuerung, die Home-Connect-Pause/Fortsetzung und der PV-optimierte Geschirrspülerstart. Die österreichische Netzentgelt-Anzeige ist ein **unverbindliches Informationsmodell**, kein Abrechnungsdienst.
+Die Lastabschaltung, ihre optionale Rückschaltung und die Diagnose bilden die Kernfunktion. Die Home-Connect-Pause/Fortsetzung und der PV-optimierte Geschirrspülerstart sind **reguläre optionale Funktionen**, die ausdrücklich aktiviert werden müssen. Die evcc-Steuerung bleibt experimentell und erfordert ebenfalls eine ausdrückliche Aktivierung. Die österreichische Netzentgelt-Anzeige ist ein **unverbindliches Informationsmodell**, kein Abrechnungsdienst.
 
 **V15 ist kein geeichter Leistungszähler und garantiert keine Einhaltung abrechnungsrelevanter Lastgrenzen.** Cloud-Befehle, Messwertlatenzen und unbekannte spätere Geräteleistungen lassen keine garantierte Echtzeitbegrenzung zu.
 
@@ -85,7 +85,7 @@ Zwei **voneinander unabhängige und standardmäßig deaktivierte** Einstellungen
 
 Ist die jeweilige Option ausgeschaltet, bleibt der entsprechende Live-Schalter nach einem Neustart aus. Der vorsichtige Probelauf ist standardmäßig aktiv. Das ausdrückliche Aktivieren eines Live-Schalters beendet den Probelauf. Die separate evcc-Steuerung muss nach Neustarts weiterhin manuell freigegeben werden. Die Wiederherstellung nutzt den Home-Assistant-Zustandsspeicher und setzt einen zuvor gespeicherten Schalterzustand voraus.
 
-### PV-optimierter Home-Connect-Geschirrspülerstart (experimentell)
+### PV-optimierter Home-Connect-Geschirrspülerstart (optional)
 
 Die eigenständige, optionale Steuerung verwendet die **bestehende Home-Connect-Integration** von Home Assistant und einen bewusst gesetzten `input_boolean` als **einmalige Startfreigabe**. Sie ist derzeit auf Home-Connect-**Geschirrspüler** beschränkt und ändert das ausgewählte Programm nicht selbst.
 
@@ -93,7 +93,7 @@ Der Prognosesensor muss das Attribut `wh_period_15m` enthalten: ISO-8601-Zeitste
 
 **Einrichtung und Ablauf:**
 
-1. In den V15-Optionen **Experimentellen PV-optimierten Home-Connect-Programmstart** aktivieren. Die Entität **Ausgewähltes Programm** des Geschirrspülers, den Freigabe-Helfer, den Prognosesensor, Startzeitraum, Programmdauer, Mindest-PV-Energie, angenommene Geräteleistung, Puffer und erforderliche stabile Reserve festlegen.
+1. In den V15-Optionen die Option **PV-optimierten Home-Connect-Programmstart einrichten** aktivieren. Die Entität **Ausgewähltes Programm** des Geschirrspülers, den Freigabe-Helfer, den Prognosesensor, Startzeitraum, Programmdauer, Mindest-PV-Energie, angenommene Geräteleistung, Puffer und erforderliche stabile Reserve festlegen.
 2. Den separaten Schalter **V15 PV-Programmstart** aktivieren. Er ist unabhängig von Lastabschaltung und evcc. Wenn die Neustart-Wiederherstellung nicht eingeschaltet ist, muss er nach Neustarts erneut aktiviert werden.
 3. Am Gerät das gewünschte Programm einstellen, die Tür schließen, Fernstart aktivieren und den gewählten Freigabe-Helfer für diesen Spülgang bewusst einschalten.
 4. Vor einem Start prüft V15 den Status `ready`, geschlossene beziehungsweise verriegelte Tür, Fernsteuerung, Fernstart, Verbindung, ausgewähltes Geschirrspülprogramm, gültige V15-Messwerte und ausreichendes Viertelstundenbudget.
@@ -104,7 +104,7 @@ Ab dem festgelegten spätesten Startzeitpunkt entfällt für **15 Minuten** nur 
 
 Die Cloud-Reaktionszeit und spätere Heizphasen sind nicht exakt vorauszusehen. Der PV-Start **garantiert keine** Begrenzung der abrechnungsrelevanten Viertelstundenleistung. Ein erfolgreicher Praxistest erfolgte mit einem NEFF-Home-Connect-Geschirrspüler; andere Geräte müssen separat überprüft werden.
 
-### Programmzeiten im Dashboard (experimentell)
+### Programmzeiten im Dashboard
 
 Bei konfiguriertem PV-Programmstart stehen drei zusätzliche, rein lesende Sensoren zur Verfügung:
 
@@ -129,7 +129,7 @@ content: |
   {% endif %}
 ```
 
-### Home Connect pausieren und fortsetzen (experimentell)
+### Home Connect pausieren und fortsetzen (optional)
 
 Optional können geeignete Home-Connect-Geräte über die vorhandenen `PauseProgram`- und `ResumeProgram`-Entitäten in die Laststeuerung eingebunden werden. **V15 unterbricht dabei nicht die Stromversorgung**, sendet keinen `StopProgram`-Befehl und startet über diese Pause/Fortsetzung-Funktion kein neues Programm.
 
@@ -210,7 +210,7 @@ Der Quellcode steht unter der **MIT-Lizenz**. Das V15-Logo ist eine projektbezog
 
 **V15 Lastmanagement 0.4.0** is a Home Assistant integration for monitoring and cautiously limiting grid-import demand peaks within fixed 15-minute intervals (00/15/30/45 minutes). Based on measured grid import, V15 calculates the energy used so far in the current interval, a forecast and a conservative power budget. When the budget is at risk, it can switch off explicitly selected, **non-critical** appliances.
 
-Load shedding, optional load restoration and diagnostics are the core functions. **Experimental and explicitly opt-in** features include evcc control, Home Connect pause/resume and photovoltaic (PV)-optimized dishwasher starting. The Austrian network-charge display is a **nonbinding informational model**, not a billing service.
+Load shedding, optional load restoration and diagnostics are the core functions. Home Connect pause/resume and photovoltaic (PV)-optimized dishwasher starting are **regular optional features** requiring explicit activation. evcc control remains experimental and explicitly opt-in. The Austrian network-charge display is a **nonbinding informational model**, not a billing service.
 
 **V15 is not a certified electricity demand meter and does not guarantee compliance with billable demand limits.** Cloud commands, measurement delays and unknown future appliance loads prevent guaranteed real-time limiting.
 
@@ -272,7 +272,7 @@ Two **independent, OFF-by-default** settings are available:
 
 If a corresponding option is disabled, its live switch remains off after restart. Conservative dry-run mode is enabled by default. Explicitly enabling a live switch ends the dry run. The separate evcc controller still requires manual authorization after restarts. Restoration uses Home Assistant's stored entity states and requires a previously saved switch state.
 
-### PV-optimized Home Connect dishwasher start (experimental)
+### PV-optimized Home Connect dishwasher start (optional)
 
 This optional, independent controller uses Home Assistant's **existing Home Connect integration** and a deliberately enabled `input_boolean` as a **one-shot start authorization**. It is currently restricted to Home Connect **dishwashers** and does not change the selected program itself.
 
@@ -280,7 +280,7 @@ The forecast sensor must provide the `wh_period_15m` attribute: ISO-8601 timesta
 
 **Setup and operation:**
 
-1. Enable **Experimental PV-optimized Home Connect Program Start** in the V15 options. Choose the dishwasher's **Selected Program** entity, the authorization helper, forecast sensor, starting window, program duration, minimum PV energy, assumed power draw, safety buffer and required stable headroom.
+1. Enable **Configure PV-optimized Home Connect program start** in the V15 options. Choose the dishwasher's **Selected Program** entity, the authorization helper, forecast sensor, starting window, program duration, minimum PV energy, assumed power draw, safety buffer and required stable headroom.
 2. Enable the independent **V15 PV Program Start** switch. It does not depend on load shedding or evcc. Unless restart restoration is configured, re-enable this switch after a restart.
 3. Select the desired program on the appliance, close its door, enable remote start and deliberately turn on the chosen authorization helper for that one cycle.
 4. Before starting, V15 verifies `ready` state, closed or locked door, remote control, remote start, connectivity, selected dishwasher program, valid V15 readings and adequate 15-minute budget.
@@ -291,13 +291,13 @@ For **15 minutes** after the configured latest start time, only the minimum PV f
 
 Cloud response times and later heating stages cannot be predicted precisely. PV starting **does not guarantee** compliance with billable quarter-hour demand limits. A real-world test with a NEFF Home Connect dishwasher succeeded; other devices require separate verification.
 
-### Program timing on the dashboard (experimental)
+### Program timing on the dashboard
 
 Three additional read-only sensors are available when PV program start is configured: **V15 PV-Programmstart geplant** (estimated start), **V15 PV-Programmende erwartet** (estimated finish), and **V15 PV-Programmstatus** (program status). Before starting, the finish estimate uses the configured program duration. During operation it uses the Home Connect finish timestamp, if available.
 
 An optional tomorrow forecast sensor can be selected with the same `wh_period_15m` attribute. After the latest start time plus a 15-minute grace period, the preview considers tomorrow. If no qualifying PV window exists, the deadline is used as a conditional estimate. All estimates depend on readiness, authorization and adequate load budget; they do not authorize a start or send additional control commands. The dashboard example in the German section also works in English installations; verify the entity ID.
 
-### Home Connect pause and resume (experimental)
+### Home Connect pause and resume (optional)
 
 Compatible Home Connect appliances can optionally participate in load control through existing `PauseProgram` and `ResumeProgram` entities. **V15 does not disconnect their electricity**, does not send `StopProgram` and does not start a new program through this pause/resume feature.
 

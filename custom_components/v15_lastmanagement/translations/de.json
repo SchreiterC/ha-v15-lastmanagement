@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "V15 Lastmanagement einrichten",
-        "description": "Wähle den Netzleistungssensor und die Verbraucher für die Laststeuerung. Die **automatische Wiedereinschaltung** betrifft nur Geräte, die V15 im aktuellen Betrieb selbst abgeschaltet hat. Die beiden Optionen zum **Fortsetzen nach einem Neustart** betreffen dagegen die Schalter für die aktive Lastabschaltung und die PV-Startsteuerung. Sie sind standardmäßig ausgeschaltet.\n\n**Home Connect Pause/Fortsetzen ist experimentell und erfordert die automatische Wiedereinschaltung.**",
+        "description": "Wähle den Netzleistungssensor und die Verbraucher für die Laststeuerung. Die **automatische Wiedereinschaltung** betrifft nur Geräte, die V15 im aktuellen Betrieb selbst abgeschaltet hat. Die beiden Optionen zum **Fortsetzen nach einem Neustart** betreffen dagegen die Schalter für die aktive Lastabschaltung und die PV-Startsteuerung. Sie sind standardmäßig ausgeschaltet.\n\n**Home Connect Pause/Fortsetzen ist optional und erfordert die automatische Wiedereinschaltung.**",
         "data": {
           "grid_sensor": "Netzleistungssensor",
           "limit_kw": "Grenzwert für den 15-Minuten-Durchschnitt (kW)",
@@ -17,8 +17,8 @@
           "restore_min_off_seconds": "Mindestausschaltdauer je Verbraucher (Sekunden)",
           "restore_margin_watts": "Zusätzlicher Puffer für die Wiedereinschaltung (W)",
           "evcc_configured": "Optionale evcc-Wallboxsteuerung einrichten",
-          "home_connect_pause_buttons": "Home-Connect-Pause-Taster (experimentell)",
-          "pv_start_configured": "Experimentellen PV-optimierten Home-Connect-Programmstart einrichten",
+          "home_connect_pause_buttons": "Home-Connect-Pause-Taster (optional)",
+          "pv_start_configured": "PV-optimierten Home-Connect-Programmstart einrichten",
           "restore_live_control_on_restart": "Lastabschaltung nach Neustart fortsetzen (nur wenn vorher eingeschaltet)",
           "restore_pv_start_on_restart": "PV-Startsteuerung nach Neustart fortsetzen (nur wenn vorher eingeschaltet)",
           "network_costs_configured": "Optionale Anzeige österreichischer Netz-Leistungsentgelte einrichten",
@@ -82,7 +82,7 @@
       },
       "pv_start": {
         "title": "PV-optimierten Geschirrspülerstart einrichten",
-        "description": "**Experimentell:** Start nur nach separater Live-Freigabe und einmaliger Startfreigabe, bei gültigem V15-Restbudget. Kein Start bei HA-Neustart, fehlenden Daten oder laufendem Programm. Den bisherigen HA-Start-Automationsablauf vor Aktivierung deaktivieren.",
+        "description": "Start nur nach separater Live-Freigabe und einmaliger Startfreigabe, bei gültigem V15-Restbudget. Kein Start bei HA-Neustart, fehlenden Daten oder laufendem Programm. Den bisherigen HA-Start-Automationsablauf vor Aktivierung deaktivieren.",
         "data": {
           "pv_selected_program": "Home-Connect-Geschirrspüler: ausgewähltes Programm",
           "pv_start_arm": "Einmaliger Startfreigabe-Helfer",
@@ -163,7 +163,7 @@
     "step": {
       "init": {
         "title": "V15 Lastmanagement – Einstellungen",
-        "description": "Hier stellst Du die Abschalt- und Wiedereinschaltregeln ein. Bei automatischer Wiedereinschaltung folgt eine eigene Seite zur geschätzten maximalen Leistung der ausgewählten Verbraucher in Watt. Eine Neukonfiguration setzt den bisherigen Rückschaltstatus zurück.\n\n**Die beiden Neustartoptionen stellen nur zuvor eingeschaltete V15-Steuerungsschalter wieder her, nicht zuvor abgeschaltete Verbraucher oder eine alte Geschirrspüler-Startfreigabe.**\n\n**Home Connect Pause/Fortsetzen ist experimentell und erfordert die automatische Wiedereinschaltung.**",
+        "description": "Hier stellst Du die Abschalt- und Wiedereinschaltregeln ein. Bei automatischer Wiedereinschaltung folgt eine eigene Seite zur geschätzten maximalen Leistung der ausgewählten Verbraucher in Watt. Eine Neukonfiguration setzt den bisherigen Rückschaltstatus zurück.\n\n**Die beiden Neustartoptionen stellen nur zuvor eingeschaltete V15-Steuerungsschalter wieder her, nicht zuvor abgeschaltete Verbraucher oder eine alte Geschirrspüler-Startfreigabe.**\n\n**Home Connect Pause/Fortsetzen ist optional und erfordert die automatische Wiedereinschaltung.**",
         "data": {
           "grid_sensor": "Netzleistungssensor",
           "limit_kw": "Grenzwert für den 15-Minuten-Durchschnitt (kW)",
@@ -176,8 +176,8 @@
           "restore_min_off_seconds": "Mindestausschaltdauer je Verbraucher (Sekunden)",
           "restore_margin_watts": "Zusätzlicher Puffer für die Wiedereinschaltung (W)",
           "evcc_configured": "Optionale evcc-Wallboxsteuerung einrichten",
-          "home_connect_pause_buttons": "Home-Connect-Pause-Taster (experimentell)",
-          "pv_start_configured": "Experimentellen PV-optimierten Home-Connect-Programmstart einrichten",
+          "home_connect_pause_buttons": "Home-Connect-Pause-Taster (optional)",
+          "pv_start_configured": "PV-optimierten Home-Connect-Programmstart einrichten",
           "restore_live_control_on_restart": "Lastabschaltung nach Neustart fortsetzen (nur wenn vorher eingeschaltet)",
           "restore_pv_start_on_restart": "PV-Startsteuerung nach Neustart fortsetzen (nur wenn vorher eingeschaltet)",
           "network_costs_configured": "Optionale Anzeige österreichischer Netz-Leistungsentgelte einrichten",
@@ -241,7 +241,7 @@
       },
       "pv_start": {
         "title": "PV-optimierten Geschirrspülerstart einrichten",
-        "description": "**Experimentell:** Start nur nach separater Live-Freigabe und einmaliger Startfreigabe, bei gültigem V15-Restbudget. Kein Start bei HA-Neustart, fehlenden Daten oder laufendem Programm. Den bisherigen HA-Start-Automationsablauf vor Aktivierung deaktivieren.",
+        "description": "Start nur nach separater Live-Freigabe und einmaliger Startfreigabe, bei gültigem V15-Restbudget. Kein Start bei HA-Neustart, fehlenden Daten oder laufendem Programm. Den bisherigen HA-Start-Automationsablauf vor Aktivierung deaktivieren.",
         "data": {
           "pv_selected_program": "Home-Connect-Geschirrspüler: ausgewähltes Programm",
           "pv_start_arm": "Einmaliger Startfreigabe-Helfer",
