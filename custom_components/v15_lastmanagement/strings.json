@@ -101,13 +101,13 @@
           "pv_start_arm": "Turn this helper on deliberately for each run; V15 switches it off before requesting the start.",
           "pv_forecast_sensor": "Sensor with wh_period_15m attribute (Wh per 15-minute interval), such as Open-Meteo Solar Forecast.",
           "pv_earliest": "Local time; first possible start time.",
-          "pv_deadline": "From this time the PV minimum is waived but V15 headroom is still required. 15-minute grace.",
+          "pv_deadline": "From this time the PV minimum is waived for the authorized cycle, including after midnight in the same runtime. V15 headroom is still required.",
           "pv_duration_minutes": "Expected program duration; forecasts are integrated over the entire period.",
           "pv_minimum_wh": "Minimum forecast PV energy in the chosen window before deadline.",
           "pv_estimated_watts": "Conservative maximum including heating; later peaks cannot be guaranteed.",
           "pv_margin_watts": "Safety buffer in addition to estimated appliance power.",
           "pv_stable_seconds": "V15 headroom must remain sufficient for this many seconds.",
-          "pv_forecast_tomorrow_sensor": "Optional sensor with wh_period_15m for the next day. Used for the preview after today's start deadline only."
+          "pv_forecast_tomorrow_sensor": "Legacy optional sensor retained for compatibility. An authorized cycle is not postponed to tomorrow."
         }
       },
       "network_costs": {
@@ -260,13 +260,13 @@
           "pv_start_arm": "Turn this helper on deliberately for each run; V15 switches it off before requesting the start.",
           "pv_forecast_sensor": "Sensor with wh_period_15m attribute (Wh per 15-minute interval), such as Open-Meteo Solar Forecast.",
           "pv_earliest": "Local time; first possible start time.",
-          "pv_deadline": "From this time the PV minimum is waived but V15 headroom is still required. 15-minute grace.",
+          "pv_deadline": "From this time the PV minimum is waived for the authorized cycle, including after midnight in the same runtime. V15 headroom is still required.",
           "pv_duration_minutes": "Expected program duration; forecasts are integrated over the entire period.",
           "pv_minimum_wh": "Minimum forecast PV energy in the chosen window before deadline.",
           "pv_estimated_watts": "Conservative maximum including heating; later peaks cannot be guaranteed.",
           "pv_margin_watts": "Safety buffer in addition to estimated appliance power.",
           "pv_stable_seconds": "V15 headroom must remain sufficient for this many seconds.",
-          "pv_forecast_tomorrow_sensor": "Optional sensor with wh_period_15m for the next day. Used for the preview after today's start deadline only."
+          "pv_forecast_tomorrow_sensor": "Legacy optional sensor retained for compatibility. An authorized cycle is not postponed to tomorrow."
         }
       },
       "network_costs": {

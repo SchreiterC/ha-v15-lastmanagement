@@ -101,13 +101,13 @@
           "pv_start_arm": "Dieser Helfer muss für jeden einzelnen Spülgang bewusst eingeschaltet werden und wird vor dem Startbefehl ausgeschaltet.",
           "pv_forecast_sensor": "Sensor mit dem Attribut wh_period_15m (Wh je 15 Minuten), etwa Open-Meteo Solar Forecast Tagesproduktion.",
           "pv_earliest": "Lokale Uhrzeit. PV-Optimierung beginnt zu dieser Zeit.",
-          "pv_deadline": "Ab diesem Zeitpunkt entfällt nur die PV-Mindestmenge, nicht die V15-Lastprüfung. 15 Minuten Nachlauf.",
+          "pv_deadline": "Ab diesem Zeitpunkt entfällt für den freigegebenen Spülgang die PV-Mindestmenge, auch über Mitternacht innerhalb derselben Laufzeit. Die V15-Lastprüfung bleibt erforderlich.",
           "pv_duration_minutes": "Schätzdauer des ausgewählten Spülprogramms. Die PV-Energie wird für die gesamte Laufzeit bewertet.",
           "pv_minimum_wh": "Mindestmenge im besten verbleibenden PV-Fenster vor der Startfrist.",
           "pv_estimated_watts": "Konservativer Maximalwert einschließlich Aufheizphase. Kein sicherer Schutz vor späteren Lastspitzen.",
           "pv_margin_watts": "Zusätzlicher Puffer oberhalb der geschätzten Geräteleistung.",
           "pv_stable_seconds": "Das verfügbare V15-Restbudget muss für diesen Zeitraum stabil ausreichend sein.",
-          "pv_forecast_tomorrow_sensor": "Optionaler Sensor mit wh_period_15m für den Folgetag. Nur für die Vorschau nach Ablauf der heutigen Startfrist."
+          "pv_forecast_tomorrow_sensor": "Bisheriger optionaler Sensor, bleibt aus Kompatibilitätsgründen erhalten. Ein freigegebener Spülgang wird nicht auf morgen verschoben."
         }
       },
       "network_costs": {
@@ -260,13 +260,13 @@
           "pv_start_arm": "Dieser Helfer muss für jeden einzelnen Spülgang bewusst eingeschaltet werden und wird vor dem Startbefehl ausgeschaltet.",
           "pv_forecast_sensor": "Sensor mit dem Attribut wh_period_15m (Wh je 15 Minuten), etwa Open-Meteo Solar Forecast Tagesproduktion.",
           "pv_earliest": "Lokale Uhrzeit. PV-Optimierung beginnt zu dieser Zeit.",
-          "pv_deadline": "Ab diesem Zeitpunkt entfällt nur die PV-Mindestmenge, nicht die V15-Lastprüfung. 15 Minuten Nachlauf.",
+          "pv_deadline": "Ab diesem Zeitpunkt entfällt für den freigegebenen Spülgang die PV-Mindestmenge, auch über Mitternacht innerhalb derselben Laufzeit. Die V15-Lastprüfung bleibt erforderlich.",
           "pv_duration_minutes": "Schätzdauer des ausgewählten Spülprogramms. Die PV-Energie wird für die gesamte Laufzeit bewertet.",
           "pv_minimum_wh": "Mindestmenge im besten verbleibenden PV-Fenster vor der Startfrist.",
           "pv_estimated_watts": "Konservativer Maximalwert einschließlich Aufheizphase. Kein sicherer Schutz vor späteren Lastspitzen.",
           "pv_margin_watts": "Zusätzlicher Puffer oberhalb der geschätzten Geräteleistung.",
           "pv_stable_seconds": "Das verfügbare V15-Restbudget muss für diesen Zeitraum stabil ausreichend sein.",
-          "pv_forecast_tomorrow_sensor": "Optionaler Sensor mit wh_period_15m für den Folgetag. Nur für die Vorschau nach Ablauf der heutigen Startfrist."
+          "pv_forecast_tomorrow_sensor": "Bisheriger optionaler Sensor, bleibt aus Kompatibilitätsgründen erhalten. Ein freigegebener Spülgang wird nicht auf morgen verschoben."
         }
       },
       "network_costs": {

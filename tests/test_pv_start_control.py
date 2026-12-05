@@ -12,6 +12,7 @@ REMOTE = "binary_sensor.dishwasher_remote"
 REMOTE_START = "binary_sensor.dishwasher_remote_start"
 CONNECTED = "binary_sensor.dishwasher_connected"
 ARM = "input_boolean.dishwasher_start"
+POWER = "switch.dishwasher_power"
 FORECAST = "sensor.pv_forecast"
 
 
@@ -71,6 +72,8 @@ class TestPvStartController(unittest.IsolatedAsyncioTestCase):
             self.calls.append((domain, action, dict(data)))
             if domain == "input_boolean":
                 self.hass.states[ARM] = FakeState("off")
+            if domain == "switch":
+                self.hass.states[POWER] = FakeState("on")
             if domain == "home_connect":
                 if self.fail_start:
                     raise RuntimeError("cloud failure")
@@ -204,6 +207,66 @@ class TestPvStartController(unittest.IsolatedAsyncioTestCase):
         self.hass.states[ARM] = FakeState("on")
         p.evaluate(clock.now, w, cal, True)
         self.assertFalse(p.require_fresh_arm)
+        self.assertFalse(self.hass.tasks)
+
+    async def test_late_authorization_uses_same_day_fallback(self):
+        p = self.monitor.pv
+        clock.now = clock.now.replace(hour=18, minute=7)
+        p.update_timing(clock.now)
+        self.assertEqual(p.timing["status"], "waiting_conditions")
+        self.assertEqual(p.timing["start"].date(), clock.now.date())
+        self.assertEqual(p.timing["source"], "deadline")
+
+    async def test_pending_authorization_remains_due_across_midnight(self):
+        p = self.monitor.pv
+        w, cal = self.calculate()
+        p.evaluate(clock.now, w, cal, False)
+        self.assertEqual(p.arm_day, clock.now.date())
+        clock.now = (clock.now + timedelta(days=1)).replace(hour=0, minute=5)
+        p.update_timing(clock.now)
+        self.assertEqual(p.timing["source"], "deadline")
+        self.assertEqual(p.timing["start"].date(), clock.now.date())
+
+    async def test_manual_start_consumes_arm_without_remote_start(self):
+        p = self.monitor.pv
+        self.hass.states[OPERATION] = FakeState("run")
+        w, cal = self.calculate()
+        p.evaluate(clock.now, w, cal, True)
+        await asyncio.gather(*self.hass.tasks)
+        self.assertEqual(self.hass.states[ARM].state, "off")
+        self.assertFalse(any(x[0] == "home_connect" for x in self.calls))
+
+    async def test_standby_wake_requires_new_headroom_check(self):
+        p = self.monitor.pv
+        p.power = POWER
+        self.hass.states[POWER] = FakeState("off")
+        p.stable_since = clock.now - timedelta(seconds=100)
+        w, cal = self.calculate()
+        p.evaluate(clock.now, w, cal, True)
+        await asyncio.gather(*self.hass.tasks)
+        self.assertEqual([x[0] for x in self.calls], ["switch"])
+        self.assertEqual(self.hass.states[ARM].state, "on")
+        self.assertEqual(self.hass.states[POWER].state, "on")
+        p.evaluate(clock.now, w, cal, False)
+        self.assertFalse(any(x[0] == "home_connect" for x in self.calls))
+        self.assertIsNone(p.stable_since)
+        p.evaluate(clock.now, w, cal, True)
+        self.assertFalse(any(x[0] == "home_connect" for x in self.calls))
+        clock.now += timedelta(seconds=95)
+        w, cal = self.calculate()
+        p.evaluate(clock.now, w, cal, True)
+        await asyncio.gather(*self.hass.tasks)
+        self.assertEqual(sum(x[0] == "home_connect" for x in self.calls), 1)
+        self.assertEqual(self.hass.states[ARM].state, "off")
+
+    async def test_standby_never_wakes_without_remote_permission(self):
+        p = self.monitor.pv
+        p.power = POWER
+        self.hass.states[POWER] = FakeState("off")
+        self.hass.states[REMOTE_START] = FakeState("off")
+        p.stable_since = clock.now - timedelta(seconds=100)
+        w, cal = self.calculate()
+        p.evaluate(clock.now, w, cal, True)
         self.assertFalse(self.hass.tasks)
 
     async def test_cloud_exception_consumes_authorization_and_does_not_retry(self):

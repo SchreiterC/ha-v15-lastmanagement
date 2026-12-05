@@ -41,7 +41,7 @@ def plan_window(
 
     Missing, nonfinite and negative entries invalidate the affected candidate.
     The current quarter may be chosen after its exact start time; deadlines
-    are enforced by start_allowed(), including a short late-start grace.
+    are evaluated by start_allowed(); the deadline waives PV optimization.
     """
     if not isinstance(values, Mapping) or not 15 <= duration_minutes <= 720:
         return PvWindow(None, 0.0, 0)
@@ -91,32 +91,25 @@ def preview_start(
     deadline: str,
     duration_minutes: int,
     minimum_wh: float,
+    *,
+    overdue: bool = False,
 ) -> tuple[datetime, str]:
-    """Read-only ETA using the same planner and deadline as live control.
+    """Conditional ETA; a due authorization never rolls over to tomorrow.
 
-    After the deadline grace, preview tomorrow. Without a qualifying PV
-    window, show the deadline as a conditional estimate, not a reservation.
-    Never authorize a start. Round a due start to the current minute to avoid
-    continuously changing dashboard timestamps.
+    Keep tomorrow_values for compatibility with existing configurations.
+    It cannot postpone an already authorized run. A due start is rounded to
+    the current minute, not a reservation or guarantee.
     """
     dh, dm = parse_clock(deadline)
     last = now.replace(hour=dh, minute=dm, second=0, microsecond=0)
-    day = now
-    values = today_values
-    if now >= last + timedelta(minutes=15):
-        day = (now + timedelta(days=1)).replace(
-            hour=0, minute=0, second=0, microsecond=0
-        )
-        last = day.replace(hour=dh, minute=dm)
-        values = tomorrow_values
-    plan = plan_window(values, day, earliest, deadline, duration_minutes)
-    if day == now and now >= last:
-        candidate, source = last, "deadline"
-    elif plan.start is not None and plan.energy_wh >= minimum_wh:
+    if overdue or now >= last:
+        return now.replace(second=0, microsecond=0), "deadline"
+    plan = plan_window(today_values, now, earliest, deadline, duration_minutes)
+    if plan.start is not None and plan.energy_wh >= minimum_wh:
         candidate, source = plan.start, "pv_forecast"
     else:
         candidate, source = last, "deadline"
-    return max(candidate, day.replace(second=0, microsecond=0)), source
+    return max(candidate, now.replace(second=0, microsecond=0)), source
 
 
 def start_allowed(
@@ -125,19 +118,22 @@ def start_allowed(
     earliest: str,
     deadline: str,
     minimum_wh: float,
+    *,
+    overdue: bool = False,
 ) -> bool:
-    """The forecast requirement is waived at the configured deadline.
+    """Waive only the PV/time preference once an authorized run is due.
 
-    The 15-minute grace accommodates V15 measurement coverage and stable
-    headroom checks. There is never a start on the next calendar day.
+    A continuously authorized run may remain due across midnight. The caller
+    is responsible for requiring fresh consent after restart and checking all
+    appliance, measurement and headroom conditions.
     """
     sh, sm = parse_clock(earliest)
     dh, dm = parse_clock(deadline)
     first = now.replace(hour=sh, minute=sm, second=0, microsecond=0)
     last = now.replace(hour=dh, minute=dm, second=0, microsecond=0)
-    if now < first or now >= last + timedelta(minutes=15):
-        return False
-    if now >= last:
+    if overdue or now >= last:
         return True
+    if now < first:
+        return False
     return (plan.start is not None and plan.start <= now
             and plan.energy_wh >= minimum_wh)
