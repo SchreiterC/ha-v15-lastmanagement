@@ -1,3 +1,8 @@
+## Unreleased / Unveröffentlicht
+
+- Home Connect pause/resume, PV-optimized dishwasher start and program timing are regular optional features. Activation requirements, device compatibility checks and safety limitations remain unchanged.
+- Home-Connect-Pause/Fortsetzung, PV-optimierter Geschirrspülerstart und Programmzeiten sind reguläre optionale Funktionen. Freigaben, Gerätekompatibilität und Sicherheitsgrenzen bleiben unverändert.
+
 ## 0.4.0 (2026-12-02) – Verbrauchsmessende Schalter / Metered load selection
 
 - Optional, manufacturer-independent dynamic shedding of explicitly approved switches with active-power sensors (e.g. Shelly, Tasmota).
