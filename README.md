@@ -100,7 +100,7 @@ Der Prognosesensor muss das Attribut `wh_period_15m` enthalten: ISO-8601-Zeitste
 5. V15 schaltet den Freigabe-Helfer **vor** dem Befehl `home_connect.start_selected_program` aus. Innerhalb von drei Minuten muss der Betriebszustand `run` bestätigt werden. Bei Fehlern oder ausbleibender Bestätigung wird eine Meldung erstellt; ein automatischer zweiter Versuch erfolgt nicht.
 6. **Vorherige Home-Assistant-Automationen, die denselben Geschirrspüler starten, deaktivieren**, damit keine konkurrierenden Startbefehle entstehen. Zunächst mit konservativen Leistungsannahmen testen.
 
-Ab dem festgelegten spätesten Startzeitpunkt entfällt für **15 Minuten** nur die PV-Mindestprognose. Alle Geräte- und Leistungsprüfungen bleiben bestehen. Demo, Probelauf, zu geringe Messabdeckung, fehlende oder veraltete Messwerte sowie nicht bestätigte Gerätebereitschaft verhindern den realen Programmstart.
+Ab dem festgelegten spätesten gewünschten Startzeitpunkt entfällt die PV-Mindestprognose dauerhaft für den freigegebenen Spülgang. Ist das Lastbudget noch zu klein, bleibt der Start auch am Abend und über Mitternacht hinweg möglich, solange dieselbe Startfreigabe innerhalb der laufenden Home-Assistant-Sitzung besteht. Alle Geräte- und Leistungsprüfungen bleiben bestehen. Bei einem eindeutig zugeordneten Home-Connect-Einschalter im Standby versucht V15 einmal, das Gerät einzuschalten. Erst nach bestätigtem Einschalten und erneuter stabiler Last- und Bereitschaftsprüfung wird der Programmstart angefordert. Ein manueller Programmstart verbraucht eine noch aktive Startfreigabe. Demo, Probelauf, zu geringe Messabdeckung, fehlende oder veraltete Messwerte sowie nicht bestätigte Gerätebereitschaft verhindern den realen Programmstart.
 
 Die Cloud-Reaktionszeit und spätere Heizphasen sind nicht exakt vorauszusehen. Der PV-Start **garantiert keine** Begrenzung der abrechnungsrelevanten Viertelstundenleistung. Ein erfolgreicher Praxistest erfolgte mit einem NEFF-Home-Connect-Geschirrspüler; andere Geräte müssen separat überprüft werden.
 
@@ -112,7 +112,7 @@ Bei konfiguriertem PV-Programmstart stehen drei zusätzliche, rein lesende Senso
 - **V15 PV-Programmende erwartet**: vor dem Start aus der konfigurierten Programmdauer berechnet, während des laufenden Programms aus dem Home-Connect-Endzeitpunkt übernommen, sofern verfügbar.
 - **V15 PV-Programmstatus**: aktueller Status der Startplanung und des Programms.
 
-Optional kann ein Solarprognosesensor für morgen mit dem Attribut `wh_period_15m` ausgewählt werden. Nach Ablauf des spätesten Startzeitpunkts samt 15 Minuten Toleranz wird der nächste Tag für die Vorschau berücksichtigt. Ohne geeignetes PV-Zeitfenster dient der späteste Startzeitpunkt als bedingte Schätzung. Die Prognose setzt weiterhin gültige Freigaben, Startbereitschaft und ausreichendes Lastbudget voraus. Sie erteilt keine Startfreigabe und löst keine zusätzlichen Steuerbefehle aus.
+Der optionale Prognosesensor für morgen bleibt aus Kompatibilitätsgründen in der Konfiguration, verschiebt aber keinen freigegebenen Spülgang. Ohne geeignetes PV-Zeitfenster dient der späteste gewünschte Startzeitpunkt als bedingte Schätzung. Nach diesem Zeitpunkt bleibt der frühestmögliche Start aktuell; das Statusattribut `reason` erklärt den Wartegrund. Die Prognose setzt weiterhin gültige Freigaben, Startbereitschaft und ausreichendes Lastbudget voraus. Sie erteilt keine Startfreigabe und löst keine zusätzlichen Steuerbefehle aus.
 
 Beispiel für eine manuelle Markdown-Karte im Dashboard (Entitäts-ID bei Bedarf prüfen):
 
@@ -287,7 +287,7 @@ The forecast sensor must provide the `wh_period_15m` attribute: ISO-8601 timesta
 5. V15 turns the authorization helper **OFF before** calling `home_connect.start_selected_program`. Within three minutes the appliance must report `run`. Failed or unconfirmed attempts generate a notification; there is no automatic second attempt.
 6. **Disable any existing Home Assistant automation that starts the same dishwasher** to prevent competing start commands. Begin testing with conservative power estimates.
 
-For **15 minutes** after the configured latest start time, only the minimum PV forecast requirement is waived. All appliance and budget checks remain mandatory. Demo mode, dry run, insufficient coverage, missing or stale readings and unconfirmed appliance readiness block real starts.
+From the configured latest desired start time, the minimum PV forecast requirement is waived for the authorized cycle, including during the evening and across midnight within the same Home Assistant runtime. All appliance and budget checks remain mandatory. If a uniquely resolved Home Connect power switch is off, V15 attempts to wake the appliance once. It requests a program start only after confirmed power-on and renewed stable headroom and readiness checks. A manual program start also consumes an active authorization. Demo mode, dry run, insufficient coverage, missing or stale readings and unconfirmed appliance readiness block real starts.
 
 Cloud response times and later heating stages cannot be predicted precisely. PV starting **does not guarantee** compliance with billable quarter-hour demand limits. A real-world test with a NEFF Home Connect dishwasher succeeded; other devices require separate verification.
 
@@ -295,7 +295,7 @@ Cloud response times and later heating stages cannot be predicted precisely. PV 
 
 Three additional read-only sensors are available when PV program start is configured: **V15 PV-Programmstart geplant** (estimated start), **V15 PV-Programmende erwartet** (estimated finish), and **V15 PV-Programmstatus** (program status). Before starting, the finish estimate uses the configured program duration. During operation it uses the Home Connect finish timestamp, if available.
 
-An optional tomorrow forecast sensor can be selected with the same `wh_period_15m` attribute. After the latest start time plus a 15-minute grace period, the preview considers tomorrow. If no qualifying PV window exists, the deadline is used as a conditional estimate. All estimates depend on readiness, authorization and adequate load budget; they do not authorize a start or send additional control commands. The dashboard example in the German section also works in English installations; verify the entity ID.
+The optional tomorrow forecast sensor remains in the configuration for compatibility but cannot postpone an authorized cycle. If no qualifying PV window exists, the deadline is used as a conditional estimate. After that time the preview stays due; the status sensor's `reason` attribute explains why it is waiting. All estimates depend on readiness, authorization and adequate load budget; they do not authorize a start or send additional control commands. The dashboard example in the German section also works in English installations; verify the entity ID.
 
 ### Home Connect pause and resume (optional)
 

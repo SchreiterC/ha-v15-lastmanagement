@@ -44,11 +44,15 @@ class TestPvWindow(unittest.TestCase):
         self.assertEqual(plan.valid_windows, 0)
         self.assertIsNone(plan.start)
 
-    def test_deadline_waives_pv_but_never_time_guard(self):
+    def test_deadline_waives_pv_without_expiry(self):
         now = self.now.replace(hour=13, minute=1)
         missing = plan_window(None, now, "12:00", "13:00", 60)
         self.assertTrue(start_allowed(now, missing, "12:00", "13:00", 1500))
-        self.assertFalse(start_allowed(now.replace(minute=15), missing, "12:00", "13:00", 1500))
+        self.assertTrue(start_allowed(now.replace(minute=15), missing, "12:00", "13:00", 1500))
+        self.assertTrue(start_allowed(now.replace(hour=23), missing, "12:00", "13:00", 1500))
+        midnight = (now + timedelta(days=1)).replace(hour=0, minute=5)
+        self.assertFalse(start_allowed(midnight, missing, "12:00", "13:00", 1500))
+        self.assertTrue(start_allowed(midnight, missing, "12:00", "13:00", 1500, overdue=True))
         self.assertFalse(start_allowed(self.now.replace(hour=11), missing, "12:00", "13:00", 1500))
 
     def test_invalid_time_and_duration(self):
@@ -61,15 +65,16 @@ class TestPvWindow(unittest.TestCase):
         result = plan_window(self.forecast, self.now, "12:00", "12:00", 60)
         self.assertIsNone(result.start)
 
-    def test_preview_tomorrow_and_deadline(self):
-        now = self.now.replace(hour=13, minute=15)
+    def test_due_preview_never_rolls_to_tomorrow(self):
+        now = self.now.replace(hour=18, minute=15)
         tomorrow = {(datetime.fromisoformat(k) + timedelta(days=1)).isoformat(): v
                     for k, v in self.forecast.items()}
         start, source = mod.preview_start(self.forecast, tomorrow, now, "12:00", "13:00", 60, 350)
-        self.assertEqual(start, (now + timedelta(days=1)).replace(hour=12, minute=0))
-        self.assertEqual(source, "pv_forecast")
-        start, source = mod.preview_start(self.forecast, None, now, "12:00", "13:00", 60, 350)
-        self.assertEqual(start, (now + timedelta(days=1)).replace(hour=13, minute=0))
+        self.assertEqual(start, now)
+        self.assertEqual(source, "deadline")
+        midnight = (now + timedelta(days=1)).replace(hour=0, minute=5)
+        start, source = mod.preview_start(None, tomorrow, midnight, "12:00", "13:00", 60, 350, overdue=True)
+        self.assertEqual(start, midnight)
         self.assertEqual(source, "deadline")
 
     def test_preview_current_window_and_low_pv(self):
