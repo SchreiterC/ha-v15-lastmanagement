@@ -8,11 +8,11 @@ manifest=json.loads((root/'manifest.json').read_text())
 assert manifest['domain']=='v15_lastmanagement'
 assert manifest['integration_type']=='hub'
 assert manifest['config_flow'] is True
-assert manifest['version'] == '0.3.5b4'
+assert manifest['version'] == '0.4.1'
 assert manifest['documentation'] == 'https://github.com/SchreiterC/ha-v15-lastmanagement'
 assert list(manifest)[:2] == ['domain', 'name']
 assert list(manifest)[2:] == sorted(list(manifest)[2:]), 'Hassfest manifest key ordering'
-assert (root/'device.py').read_text().count('sw_version="0.3.5b4"') == 1
+assert (root/'device.py').read_text().count('sw_version="0.4.1"') == 1
 for key in ('name','version','documentation','issue_tracker','codeowners'):
     assert key in manifest, key
 for p in root.glob('*.py'): py_compile.compile(str(p), doraise=True)
