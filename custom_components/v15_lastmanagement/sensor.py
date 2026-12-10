@@ -212,7 +212,6 @@ class V15NetworkCostSensor(SensorEntity):
     """Estimate for NE7; never claim it equals the billed network tariff."""
     _attr_has_entity_name = False
     _attr_icon = "mdi:currency-eur"
-    _attr_state_class = SensorStateClass.MEASUREMENT
 
     METADATA = {
         "peak": ("V15 Monatsspitze (lokal beobachtet)", "kW"),
@@ -227,6 +226,12 @@ class V15NetworkCostSensor(SensorEntity):
         self._attr_device_class = (
             SensorDeviceClass.POWER if key == "peak"
             else SensorDeviceClass.MONETARY
+        )
+        # Home Assistant allows only no state class or "total" for monetary
+        # values. A monthly model estimate is neither a measurement nor a
+        # running total, so only the peak power keeps "measurement".
+        self._attr_state_class = (
+            SensorStateClass.MEASUREMENT if key == "peak" else None
         )
         self._attr_unique_id = f"{monitor.entry.entry_id}_network_{key}"
         self._attr_device_info = v15_device_info(monitor)

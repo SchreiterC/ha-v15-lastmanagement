@@ -1,3 +1,8 @@
+## Unreleased
+
+- Grid-capacity charge estimates (`monetary`) no longer use the `measurement` state class, which Home Assistant reports as invalid. The observed monthly peak (kW) keeps `measurement`. Existing long-term statistics of the two EUR sensors are no longer continued; Home Assistant may offer to delete them under Developer tools → Statistics.
+- Die Entgelt-Schätzungen (`monetary`) verwenden nicht mehr die von Home Assistant als ungültig gemeldete Zustandsklasse `measurement`. Die Monatsspitze (kW) behält `measurement`. Bisherige Langzeitstatistiken der beiden EUR-Sensoren werden nicht fortgeführt; Home Assistant bietet ggf. unter Entwicklerwerkzeuge → Statistiken das Löschen an.
+
 ## 0.4.1 (2026-12-05) – Home Connect
 
 - Home Connect pause/resume, PV-optimized dishwasher start and program timing are regular optional features. Activation requirements, device compatibility checks and safety limitations remain unchanged.
