@@ -312,6 +312,10 @@ async def test_network_tariff_sensors_are_opt_in_and_informational(hass: HomeAss
     assert float(hass.states.get(target).state) == 0.0
     attributes = hass.states.get(charge).attributes
     assert attributes["not_an_invoice"] is True
+    # Monetary estimates must not use the "measurement" state class.
+    assert "state_class" not in attributes
+    assert "state_class" not in hass.states.get(target).attributes
+    assert hass.states.get(peak).attributes["state_class"] == "measurement"
     assert "Entwurf" in attributes["legal_status"]
     assert await hass.config_entries.async_unload(entry.entry_id)
 
