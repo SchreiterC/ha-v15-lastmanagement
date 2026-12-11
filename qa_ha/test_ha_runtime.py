@@ -428,3 +428,61 @@ async def test_metered_load_setup_and_selection(hass: HomeAssistant):
     assert monitor._first_on_switch() == a
     assert await hass.config_entries.async_unload(entry.entry_id)
     await hass.async_block_till_done()
+
+
+async def test_last_completed_quarter_without_cost_preview(
+    hass: HomeAssistant, v15, freezer
+):
+    """The read-only sensor uses completed, real intervals, not current power."""
+    from datetime import datetime, timedelta, timezone
+    from homeassistant.util import dt as dt_util
+    from custom_components.v15_lastmanagement.math_v15 import quarter_start
+
+    sensor = entity_id(hass, v15, "sensor", "last_completed_quarter_kw")
+    monitor = hass.data[DOMAIN][v15.entry_id]
+    assert not monitor.costs.enabled
+    assert hass.states.get(sensor).state == "unknown"
+    freezer.move_to(datetime(2026, 12, 11, 6, 15, 2, tzinfo=timezone.utc))
+    end = quarter_start(dt_util.now())
+    start = end - timedelta(minutes=15)
+    monitor.slot = start
+    monitor.energy_wh = 1250
+    monitor.coverage_s = 900
+    monitor.update()
+    await hass.async_block_till_done()
+    state = hass.states.get(sensor)
+    assert float(state.state) == 5.0
+    assert state.attributes["energy_kwh"] == 1.25
+    assert state.attributes["measurement_coverage_percent"] == 100
+    assert state.attributes["slot_start"] == start.isoformat()
+    assert state.attributes["slot_end"] == end.isoformat()
+    assert state.attributes["device_class"] == "power"
+    assert state.attributes["state_class"] == "measurement"
+
+    # A new current-slot reading must not overwrite the previous quarter.
+    monitor.energy_wh = 100
+    monitor.update()
+    await hass.async_block_till_done()
+    assert float(hass.states.get(sensor).state) == 5.0
+
+    # Low coverage in the next completed quarter invalidates the displayed
+    # value instead of carrying the older, plausible-looking value forward.
+    freezer.move_to(datetime(2026, 12, 11, 6, 30, 2, tzinfo=timezone.utc))
+    monitor.coverage_s = 100
+    monitor.update()
+    await hass.async_block_till_done()
+    state = hass.states.get(sensor)
+    assert state.state == "unknown"
+    assert state.attributes["status"] == "insufficient_coverage"
+
+    # Synthetic demo data never appear as an observed completed quarter.
+    monitor.demo_data = True
+    monitor.demo_started = dt_util.now()
+    monitor.energy_wh = 1250
+    monitor.coverage_s = 900
+    freezer.move_to(datetime(2026, 12, 11, 6, 45, 2, tzinfo=timezone.utc))
+    monitor.update()
+    await hass.async_block_till_done()
+    state = hass.states.get(sensor)
+    assert state.state == "unknown"
+    assert state.attributes["status"] == "demo"

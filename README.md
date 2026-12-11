@@ -31,6 +31,7 @@ Die Lastabschaltung, ihre optionale Rückschaltung und die Diagnose bilden die K
 
 - Frei wählbarer Netzleistungssensor in W oder kW, optional mit Vorzeichenumkehr und begrenztem Messwertalter.
 - Aktuelle Viertelstunden-Netzenergie, Durchschnitt, Prognose, Messabdeckung und verbleibendes Leistungsbudget.
+- **V15 Letzte abgeschlossene Viertelstunde** (kW): lokal erfasste durchschnittliche Netzbezugsleistung der unmittelbar vorherigen festen Viertelstunde. Der Sensor zeigt den erfassten Netzbezug geteilt durch 0,25 h, ohne Hochrechnung. Attribute: Beginn, Ende, Messabdeckung, Netzbezug (kWh) und Datenstatus. Mindestens 95 % Messabdeckung (855 s) sind erforderlich. Bei fehlender Periode, unzureichender Abdeckung oder Demo-Daten bleibt der Wert unbekannt. Nach Neustart/Neuladen wird keine frühere Periode rekonstruiert. Unabhängig von der optionalen Netzentgelt-Vorschau, kein geeichter Messwert.
 - Konfigurierbare Leistungsgrenze und zusätzliche Sicherheitsreserve.
 - Priorisierte Abschaltung mehrerer `switch`-Entitäten.
 - Optionale Wiedereinschaltung **nur** der in der aktuellen Laufzeit von V15 bestätigten Abschaltungen.
@@ -218,6 +219,7 @@ Load shedding, optional load restoration and diagnostics are the core functions.
 
 - Configurable grid-power sensor in W or kW, optional sign inversion and maximum reading age.
 - Current 15-minute grid-import energy, average, forecast, measurement coverage and remaining power budget.
+- **V15 Last Completed Quarter** (`V15 Letzte abgeschlossene Viertelstunde`, kW): locally observed average grid-import demand of the immediately preceding fixed quarter-hour. Recorded import energy divided by 0.25 h, without extrapolation. Attributes: start, end, coverage, import energy (kWh) and data status. Requires at least 95% measurement coverage (855 s). Missing periods, insufficient coverage and demo data produce an unknown value. Earlier periods are not reconstructed after restart/reload. Independent of the optional tariff preview, not a certified meter reading.
 - Configurable power limit and additional safety margin.
 - Priority-based shedding of multiple `switch` entities.
 - Optional restoration **only** of loads that V15 has demonstrably shed during the current runtime.

@@ -1,7 +1,7 @@
 """Tests for standalone arithmetic; no Home Assistant imports needed."""
 import importlib.util
 import unittest
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 module_path = Path(__file__).resolve().parents[1] / 'custom_components' / 'v15_lastmanagement' / 'math_v15.py'
@@ -41,6 +41,54 @@ class TestV15Math(unittest.TestCase):
     def test_invalid_reserve(self):
         with self.assertRaises(ValueError):
             module.calculate(0, 300, 1000, 5, 5)
+
+class TestCompletedQuarter(unittest.TestCase):
+    def setUp(self):
+        self.start = datetime(2026, 12, 11, 6, 0, tzinfo=timezone.utc)
+        self.end = self.start + timedelta(minutes=15)
+
+    def test_observed_power_and_energy(self):
+        d = module.completed_quarter(self.start, self.end, 1250, 900)
+        self.assertEqual(d["kw"], 5.0)
+        self.assertEqual(d["energy_kwh"], 1.25)
+        self.assertEqual(d["measurement_coverage_percent"], 100)
+        self.assertEqual(d["slot_start"], self.start.isoformat())
+        self.assertEqual(d["slot_end"], self.end.isoformat())
+        self.assertEqual(d["status"], "observed")
+
+    def test_threshold_and_no_extrapolation(self):
+        self.assertEqual(module.completed_quarter(
+            self.start, self.end, 950, 855)["kw"], 3.8)
+        d = module.completed_quarter(self.start, self.end, 950, 854)
+        self.assertIsNone(d["kw"])
+        self.assertEqual(d["status"], "insufficient_coverage")
+
+    def test_measured_zero_is_not_missing(self):
+        self.assertEqual(module.completed_quarter(
+            self.start, self.end, 0, 900)["kw"], 0)
+
+    def test_missing_and_skipped_periods(self):
+        for start in (None, self.start - timedelta(minutes=15)):
+            d = module.completed_quarter(start, self.end, 1250, 900)
+            self.assertIsNone(d["kw"])
+            self.assertEqual(d["slot_start"], self.start.isoformat())
+            self.assertEqual(d["status"], "missing_period")
+
+    def test_demo_and_invalid_data(self):
+        d = module.completed_quarter(self.start, self.end, 1250, 900, demo=True)
+        self.assertIsNone(d["kw"])
+        self.assertEqual(d["status"], "demo")
+        for energy, coverage in ((float("nan"), 900), (-1, 900), (1, 901)):
+            self.assertIsNone(module.completed_quarter(
+                self.start, self.end, energy, coverage)["kw"])
+
+    def test_midnight_boundary(self):
+        end = self.start.replace(hour=0)
+        start = end - timedelta(minutes=15)
+        d = module.completed_quarter(start, end, 1000, 900)
+        self.assertEqual(d["kw"], 4)
+        self.assertEqual(d["slot_start"], start.isoformat())
+
 
 if __name__ == '__main__':
     unittest.main()

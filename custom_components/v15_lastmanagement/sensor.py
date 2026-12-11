@@ -18,7 +18,8 @@ FIELDS = {
 
 async def async_setup_entry(hass, entry, async_add_entities):
     m = hass.data[DOMAIN][entry.entry_id]
-    entities = [V15Sensor(m, key, *metadata) for key, metadata in FIELDS.items()] + [V15Explanation(m)]
+    entities = [V15Sensor(m, key, *metadata) for key, metadata in FIELDS.items()]
+    entities.extend([V15Explanation(m), V15LastCompletedQuarterSensor(m)])
     if m.pv.configured:
         entities.extend(V15ProgramTimingSensor(m, key) for key in ("start", "end", "status"))
     if m.evcc.configured:
@@ -59,6 +60,41 @@ class V15Sensor(SensorEntity):
     def extra_state_attributes(self):
         return {"slot_start": self.monitor.data.get("slot"),
                 "estimate_only": True}
+
+    async def async_added_to_hass(self):
+        self.async_on_remove(self.monitor.subscribe(self.async_write_ha_state))
+
+
+class V15LastCompletedQuarterSensor(SensorEntity):
+    """Locally observed grid import of the immediately previous quarter."""
+
+    _attr_name = "V15 Letzte abgeschlossene Viertelstunde"
+    _attr_has_entity_name = False
+    _attr_icon = "mdi:clock-check-outline"
+    _attr_native_unit_of_measurement = UnitOfPower.KILO_WATT
+    _attr_device_class = SensorDeviceClass.POWER
+    _attr_state_class = SensorStateClass.MEASUREMENT
+
+    def __init__(self, monitor):
+        self.monitor = monitor
+        self._attr_unique_id = f"{monitor.entry.entry_id}_last_completed_quarter_kw"
+        self._attr_device_info = v15_device_info(monitor)
+
+    @property
+    def native_value(self):
+        return self.monitor.last_completed_quarter.get("kw")
+
+    @property
+    def extra_state_attributes(self):
+        snapshot = self.monitor.last_completed_quarter
+        return {
+            "slot_start": snapshot.get("slot_start"),
+            "slot_end": snapshot.get("slot_end"),
+            "measurement_coverage_percent": snapshot.get("measurement_coverage_percent"),
+            "energy_kwh": snapshot.get("energy_kwh"),
+            "status": snapshot.get("status", "missing_period"),
+            "estimate_only": True,
+        }
 
     async def async_added_to_hass(self):
         self.async_on_remove(self.monitor.subscribe(self.async_write_ha_state))
