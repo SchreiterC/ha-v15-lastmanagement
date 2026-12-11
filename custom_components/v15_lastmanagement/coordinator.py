@@ -22,7 +22,7 @@ from .const import (
     DEFAULT_RESTORE_MARGIN,
     CONF_DYNAMIC_LOADS, CONF_LOAD_POWER_SENSORS, CONF_LOAD_MIN_W, DEFAULT_LOAD_MIN_W,
 )
-from .math_v15 import quarter_start, calculate
+from .math_v15 import quarter_start, calculate, completed_quarter
 from .restore_logic import power_headroom_ok, periods_satisfied
 from .load_power_logic import choose_switch
 from .evcc_control import V15EvccController
@@ -67,6 +67,7 @@ class V15Monitor:
         self.slot = None
         self.energy_wh = 0.0
         self.coverage_s = 0.0
+        self.last_completed_quarter = {}
         self.last_shed_time = None
         self.last_restore_time = None
         self.data = {}
@@ -246,6 +247,11 @@ class V15Monitor:
             watts = self.read_power()
 
         if self.slot != slot:
+            # Read-only snapshot before resetting the existing accumulator.
+            self.last_completed_quarter = completed_quarter(
+                self.slot, slot, self.energy_wh, self.coverage_s,
+                demo=self.demo_data,
+            )
             if self.slot is not None and slot == self.slot + timedelta(minutes=15):
                 self.costs.complete_slot(
                     self.slot, slot, self.energy_wh,

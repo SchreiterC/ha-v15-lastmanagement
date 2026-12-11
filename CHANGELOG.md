@@ -1,5 +1,7 @@
 ## Unreleased
 
+- Read-only last completed quarter-hour grid-import power sensor with timestamps, measurement coverage and energy attributes; independent of the cost preview, no changes to control logic.
+- Rein informativer Sensor für den Netzbezug der letzten abgeschlossenen Viertelstunde mit Zeitstempeln, Messabdeckung und Energieattribut; unabhängig von der Entgelt-Vorschau, keine Änderung der Regellogik.
 - Grid-capacity charge estimates (`monetary`) no longer use the `measurement` state class, which Home Assistant reports as invalid. The observed monthly peak (kW) keeps `measurement`. Existing long-term statistics of the two EUR sensors are no longer continued; Home Assistant may offer to delete them under Developer tools → Statistics.
 - Die Entgelt-Schätzungen (`monetary`) verwenden nicht mehr die von Home Assistant als ungültig gemeldete Zustandsklasse `measurement`. Die Monatsspitze (kW) behält `measurement`. Bisherige Langzeitstatistiken der beiden EUR-Sensoren werden nicht fortgeführt; Home Assistant bietet ggf. unter Entwicklerwerkzeuge → Statistiken das Löschen an.
 

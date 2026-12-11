@@ -38,3 +38,40 @@ def calculate(energy_wh: float, elapsed_s: float, import_w: float, limit_kw: flo
         "budget_kw": round(budget_kw, 3),
         "at_risk": projected_wh > allowed_wh,
     }
+
+
+def completed_quarter(start, end, energy_wh, coverage_s, demo=False):
+    """Describe the immediately preceding fixed quarter without extrapolation.
+
+    Use the existing positive-import accumulator. As for the observed monthly
+    peak, require at least 855 of 900 seconds of coverage. Missing periods
+    and synthetic samples must never be reported as measured zero demand.
+    """
+    previous = datetime.fromtimestamp(end.timestamp() - 900, tz=end.tzinfo)
+    result = {
+        "slot_start": previous.isoformat(),
+        "slot_end": end.isoformat(),
+        "measurement_coverage_percent": None,
+        "energy_kwh": None,
+        "kw": None,
+        "status": "missing_period",
+    }
+    if start is None or start.timestamp() != previous.timestamp():
+        return result
+    if demo:
+        result["status"] = "demo"
+        return result
+    if not math.isfinite(coverage_s) or not 0 <= coverage_s <= 900:
+        result["status"] = "invalid_data"
+        return result
+    result["measurement_coverage_percent"] = round(100 * coverage_s / 900, 1)
+    if coverage_s < 855:
+        result["status"] = "insufficient_coverage"
+        return result
+    if not math.isfinite(energy_wh) or energy_wh < 0:
+        result["status"] = "invalid_data"
+        return result
+    result["energy_kwh"] = round(energy_wh / 1000, 4)
+    result["kw"] = round(energy_wh / 250, 3)
+    result["status"] = "observed"
+    return result
