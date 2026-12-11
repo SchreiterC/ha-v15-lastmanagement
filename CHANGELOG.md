@@ -1,4 +1,4 @@
-## Unreleased
+## 0.4.2 (2026-12-11) – Viertelstundenwerte und Abwurfpotenzial / Quarter-hour and shedding diagnostics
 
 - Read-only sensors for required remaining-quarter import reduction, measured switch shedding potential and their balance. Separate unknown loads and configured maximum restoration watts; no evcc or Home Connect double counting, no changes to control decisions.
 - Rein informative Sensoren für benötigte Leistungsreduktion in der Restviertelstunde, gemessenes Schalter-Abwurfpotenzial und Differenz. Unbekannte Lasten und konfigurierte Maximalleistungen separat, keine Summierung von evcc/Home Connect, keine Änderung der Regellogik.
