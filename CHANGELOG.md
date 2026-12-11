@@ -1,5 +1,7 @@
 ## Unreleased
 
+- Read-only sensors for required remaining-quarter import reduction, measured switch shedding potential and their balance. Separate unknown loads and configured maximum restoration watts; no evcc or Home Connect double counting, no changes to control decisions.
+- Rein informative Sensoren für benötigte Leistungsreduktion in der Restviertelstunde, gemessenes Schalter-Abwurfpotenzial und Differenz. Unbekannte Lasten und konfigurierte Maximalleistungen separat, keine Summierung von evcc/Home Connect, keine Änderung der Regellogik.
 - Read-only last completed quarter-hour grid-import power sensor with timestamps, measurement coverage and energy attributes; independent of the cost preview, no changes to control logic.
 - Rein informativer Sensor für den Netzbezug der letzten abgeschlossenen Viertelstunde mit Zeitstempeln, Messabdeckung und Energieattribut; unabhängig von der Entgelt-Vorschau, keine Änderung der Regellogik.
 - Grid-capacity charge estimates (`monetary`) no longer use the `measurement` state class, which Home Assistant reports as invalid. The observed monthly peak (kW) keeps `measurement`. Existing long-term statistics of the two EUR sensors are no longer continued; Home Assistant may offer to delete them under Developer tools → Statistics.

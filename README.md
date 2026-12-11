@@ -42,6 +42,16 @@ Die Lastabschaltung, ihre optionale Rückschaltung und die Diagnose bilden die K
 - Optionale Wiederherstellung der beiden V15-Live-Schalter nach einem Neustart.
 - Optionale, rein informative Anzeige österreichischer Netz-Leistungsentgelte für Netzebene 7.
 
+### Abwurfleistung und benötigte Reduktion (Information)
+
+Drei automatisch bereitgestellte Sensoren in kW, ohne zusätzliche Freigabe und ohne Einfluss auf Schaltentscheidungen:
+
+- **V15 Benötigte Leistungsreduktion**: minimale konstante Reduktion des aktuellen Netzbezugs über die verbleibende Viertelstunde, um das Regelbudget (Zielwert minus Reserve) unter der bisherigen V15-Prognoseannahme einzuhalten. Nicht mit der Differenz zwischen Viertelstundenprognose und Zielwert verwechseln. Bei unzureichender Messabdeckung, fehlenden Netzparametern oder bereits überschrittenem Energie-Regelbudget ist der Wert unbekannt (`reduction_status`).
+- **V15 Abwurfleistung Schalter (gemessen)**: Summe der frischen gültigen Leistungsmessungen der eingeschalteten, konfigurierten Schalter aus der dynamischen Abschaltauswahl, ohne Standby-Lasten am oder unter dem Schwellenwert. Ausgeschaltete, von V15 verwaltete und noch nicht bestätigte Schaltvorgänge werden nicht eingerechnet. Bei fehlenden Messwerten ist die Summe ausdrücklich eine Teilsumme (`capacity_status: partial`), ohne bekannte Messung unbekannt, wenn noch unquantifizierte Lasten vorhanden sind. Konfigurierte maximale Wiedereinschaltleistungen für eingeschaltete Lasten ohne gültige Messung erscheinen separat als `configured_maxima_w`, niemals als gemessene Leistung.
+- **V15 Abwurfreserve Schalter**: gemessene Schalter-Abwurfleistung minus benötigte Reduktion, nur bei ausreichenden Netz-Messwerten und vollständig quantifizierten berücksichtigten Schaltern. Negativ bedeutet rechnerisch fehlende Leistung innerhalb dieses Umfangs.
+
+Die Sensorattribute nennen unbekannte Lasten, Messwerte, Standby-Lasten und ausgeschlossene Schalter. evcc, Home Connect und Speicher-Drosselung werden nicht summiert. Gerätezuordnungen müssen unabhängig sein (keine überlappenden Verbraucher). Die Summe ist ein theoretisches Momentanpotenzial, keine garantierte Netzbezugsreduktion oder sofort verfügbare Schaltleistung. Auch bei ausgeschalteter Live-Steuerung sind die Sensoren informativ nutzbar; Demo-Daten werden ausgeschlossen.
+
 ### Installation und Aktualisierung
 
 **Voraussetzung: Home Assistant 2026.11 oder neuer.** Die reguläre Version ist **0.4.1**; für dieses Release ist keine Pre-release-Option nötig.
@@ -229,6 +239,16 @@ Load shedding, optional load restoration and diagnostics are the core functions.
 - Optional PV-optimized Home Connect dishwasher start with one-shot authorization.
 - Optional restoration of the two V15 live control switches after restart.
 - Optional, informational Austrian grid-capacity charge display for grid level 7.
+
+### Shedding capacity and required reduction (informational)
+
+Three automatically provided kW sensors, independent of live authorization and never used for switching decisions:
+
+- **Required power reduction** (`V15 Benötigte Leistungsreduktion`): minimum constant reduction of current grid import over the remaining quarter-hour to stay within the control energy allowance (target minus reserve) under V15's existing forecast assumption. Not the difference between projected quarter-hour demand and the target. Unknown with insufficient measurement coverage, invalid grid readings or an already exceeded control energy allowance (`reduction_status`).
+- **Measured switch shedding capacity** (`V15 Abwurfleistung Schalter (gemessen)`): sum of fresh valid power measurements of configured ON switches from metered load selection, excluding standby loads at or below the threshold. OFF, managed-off and pending switches are excluded. Missing readings yield a labeled partial sum (`capacity_status: partial`), or unknown when there are unquantified loads but no known readings. Configured maximum restoration watts of ON loads without valid measurements are separate `configured_maxima_w` attributes, never counted as measured watts.
+- **Switch shedding reserve** (`V15 Abwurfreserve Schalter`): measured switch shedding capacity minus required reduction, only with trusted grid measurements and no unquantified included switches. Negative means a modeled shortfall within this scope.
+
+Attributes identify unknown, measured, standby and excluded switches. evcc, Home Connect and battery throttling are not included. Configure independent, non-overlapping loads. This is theoretical instantaneous potential, not guaranteed grid-import reduction or immediately dispatchable capacity. The sensors are informational even with live control disabled; demo data are excluded.
 
 ### Installation and updates
 

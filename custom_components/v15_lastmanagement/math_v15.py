@@ -75,3 +75,27 @@ def completed_quarter(start, end, energy_wh, coverage_s, demo=False):
     result["kw"] = round(energy_wh / 250, 3)
     result["status"] = "observed"
     return result
+
+
+def required_reduction(energy_wh, elapsed_s, import_w, limit_kw, reserve_kw):
+    """Minimum constant reduction of current import for the remaining slot.
+
+    Use the same energy allowance as V15, but not its deliberately capped
+    instantaneous control budget. The result is informational, not a command.
+    If the energy allowance is already exceeded, no reduction can undo it.
+    """
+    result = {"required_w": None, "status": "invalid_data"}
+    if not all(math.isfinite(v) for v in (
+        energy_wh, elapsed_s, import_w, limit_kw, reserve_kw
+    )):
+        return result
+    if not (energy_wh >= 0 and 0 <= elapsed_s < 900 and 0 <= reserve_kw < limit_kw):
+        return result
+    remaining_wh = (limit_kw - reserve_kw) * 250.0 - energy_wh
+    if remaining_wh < 0:
+        result["status"] = "budget_exhausted"
+        return result
+    remaining_budget_w = remaining_wh * 3600.0 / (900 - elapsed_s)
+    result["required_w"] = max(0.0, max(0.0, import_w) - remaining_budget_w)
+    result["status"] = "calculated"
+    return result

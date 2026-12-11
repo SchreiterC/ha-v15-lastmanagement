@@ -76,5 +76,62 @@ class TestLoadSelection(unittest.TestCase):
         self.assertEqual(self.choose(), "switch.b")
 
 
+class TestSheddingCapacity(TestLoadSelection):
+    def capacity(self, mapping=None, excluded=()):
+        return mod.shedding_capacity(
+            ["switch.a", "switch.b", "switch.c", "switch.b"],
+            self.states.get, self.mapping if mapping is None else mapping,
+            {"switch.c": 600, "switch.b": 1500}, 10, self.now, 120,
+            excluded=excluded,
+        )
+
+    def test_measured_subtotal_and_unverified_maximum(self):
+        result = self.capacity()
+        self.assertEqual(result["measured_w"], 800)
+        self.assertEqual(result["status"], "partial")
+        self.assertEqual(result["standby_switches"], ["switch.a"])
+        self.assertEqual(result["unknown_switches"], ["switch.c"])
+        self.assertEqual(result["configured_maxima_w"], {"switch.c": 600})
+
+    def test_off_and_pending_not_counted(self):
+        self.states["switch.c"].state = "off"
+        self.assertEqual(self.capacity()["status"], "measured")
+        self.assertEqual(self.capacity()["measured_w"], 800)
+        result = self.capacity(excluded={"switch.b"})
+        self.assertEqual(result["measured_w"], 0)
+        self.assertEqual(result["excluded_switches"], ["switch.b"])
+
+    def test_unknown_not_reported_as_zero(self):
+        self.states["switch.a"].state = "off"
+        self.states["switch.c"].state = "off"
+        self.set_power("sensor.b", 800, age=121)
+        result = self.capacity()
+        self.assertIsNone(result["measured_w"])
+        self.assertEqual(result["configured_maxima_w"], {"switch.b": 1500})
+        self.assertEqual(result["status"], "unknown")
+
+    def test_duplicate_sensor_never_double_counted(self):
+        result = self.capacity(mapping={
+            "switch.a": "sensor.b", "switch.b": "sensor.b",
+        })
+        self.assertIsNone(result["measured_w"])
+        self.assertEqual(len(result["unknown_switches"]), 3)
+
+    def test_unavailable_switch_and_kw(self):
+        self.states["switch.c"].state = "unavailable"
+        self.set_power("sensor.b", 2.4, "kW")
+        result = self.capacity()
+        self.assertEqual(result["measured_w"], 2400)
+        self.assertEqual(result["unknown_switches"], ["switch.c"])
+        self.assertEqual(result["configured_maxima_w"], {})
+
+    def test_no_switches_is_zero_for_switch_scope(self):
+        result = mod.shedding_capacity(
+            [], self.states.get, {}, {}, 10, self.now, 120,
+        )
+        self.assertEqual(result["measured_w"], 0)
+        self.assertEqual(result["status"], "measured")
+
+
 if __name__ == "__main__":
     unittest.main()

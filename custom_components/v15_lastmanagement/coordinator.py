@@ -22,9 +22,9 @@ from .const import (
     DEFAULT_RESTORE_MARGIN,
     CONF_DYNAMIC_LOADS, CONF_LOAD_POWER_SENSORS, CONF_LOAD_MIN_W, DEFAULT_LOAD_MIN_W,
 )
-from .math_v15 import quarter_start, calculate, completed_quarter
+from .math_v15 import quarter_start, calculate, completed_quarter, required_reduction
 from .restore_logic import power_headroom_ok, periods_satisfied
-from .load_power_logic import choose_switch
+from .load_power_logic import choose_switch, shedding_capacity
 from .evcc_control import V15EvccController
 from .home_connect_support import V15HomeConnectController
 from .pv_start import V15PvStartController
@@ -143,6 +143,42 @@ class V15Monitor:
             float(self.config.get(CONF_LOAD_MIN_W, DEFAULT_LOAD_MIN_W)),
             dt_util.utcnow(), int(self.config.get(CONF_STALE, DEFAULT_STALE)),
         )
+
+    def _shedding_information(self, now, watts, elapsed, trusted):
+        """Diagnostics only; never feed this snapshot into the controllers."""
+        result = {
+            "required_w": None, "reduction_status": "untrusted",
+            "measured_w": None, "capacity_status": "unknown",
+            "balance_w": None, "measured_switches_w": {},
+            "unknown_switches": [], "configured_maxima_w": {},
+            "standby_switches": [], "excluded_switches": [],
+            "active_load_control": self.enabled and not self.simulation and not self.demo_data,
+            "evcc_excluded": self.evcc.configured,
+            "home_connect_excluded": bool(self.hc.loads),
+        }
+        if self.demo_data:
+            result["reduction_status"] = result["capacity_status"] = "demo"
+            return result
+        if trusted:
+            reduction = required_reduction(
+                self.energy_wh, elapsed, watts, float(self.config[CONF_LIMIT]),
+                float(self.config[CONF_RESERVE]),
+            )
+            result["required_w"] = reduction["required_w"]
+            result["reduction_status"] = reduction["status"]
+        capacity = shedding_capacity(
+            self.load_entities, self.hass.states.get, self.load_power_sensors,
+            self.config.get(CONF_RESTORE_POWERS, {}) or {},
+            float(self.config.get(CONF_LOAD_MIN_W, DEFAULT_LOAD_MIN_W)),
+            dt_util.utcnow(), int(self.config.get(CONF_STALE, DEFAULT_STALE)),
+            excluded=set(self.pending_off) | set(self.pending_on) | set(self.managed_off),
+        )
+        result.update(capacity)
+        result["capacity_status"] = result.pop("status")
+        if (result["required_w"] is not None and result["measured_w"] is not None
+                and result["capacity_status"] == "measured"):
+            result["balance_w"] = result["measured_w"] - result["required_w"]
+        return result
 
     def _last_managed_off(self):
         """Restore in reverse shedding order (last shed, first restored)."""
@@ -337,6 +373,7 @@ class V15Monitor:
             **cal,
             "budget_kw": cal["budget_kw"] if trusted else None,
             "trusted_for_control": trusted,
+            "shedding_information": self._shedding_information(now, watts, elapsed, trusted),
             "coverage_percent": round(100 * coverage, 1),
             "grid_kw": round(watts / 1000.0, 3) if watts is not None else None,
             "energy_kwh": round(self.energy_wh / 1000.0, 4),

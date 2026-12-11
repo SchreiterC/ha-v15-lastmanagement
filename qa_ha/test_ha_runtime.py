@@ -486,3 +486,73 @@ async def test_last_completed_quarter_without_cost_preview(
     state = hass.states.get(sensor)
     assert state.state == "unknown"
     assert state.attributes["status"] == "demo"
+
+
+async def test_shedding_information_sensors(hass: HomeAssistant, freezer):
+    """Compare real HA state readings without authorizing any load control."""
+    from datetime import datetime, timezone
+    from homeassistant.util import dt as dt_util
+    from custom_components.v15_lastmanagement.const import CONF_RESTORE_POWERS
+    from custom_components.v15_lastmanagement.math_v15 import quarter_start
+
+    freezer.move_to(datetime(2026, 12, 11, 6, 7, 30, tzinfo=timezone.utc))
+    a, b, c = "switch.capacity_a", "switch.capacity_b", "switch.capacity_c"
+    pa, pb = "sensor.capacity_a", "sensor.capacity_b"
+    hass.states.async_set(GRID, "6800", {"unit_of_measurement": "W"})
+    for switch in (a, b, c):
+        hass.states.async_set(switch, "on")
+    hass.states.async_set(pa, "2.4", {"unit_of_measurement": "kW"})
+    hass.states.async_set(pb, "5", {"unit_of_measurement": "W"})
+    entry = MockConfigEntry(
+        domain=DOMAIN, title="V15 Capacity Lab", unique_id="v15_main",
+        data={**BASE, CONF_LOADS: [a, b, c], CONF_DYNAMIC_LOADS: True},
+        options={CONF_LOAD_POWER_SENSORS: {a: pa, b: pb},
+                 CONF_RESTORE_POWERS: {c: 600}},
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    monitor = hass.data[DOMAIN][entry.entry_id]
+    required = entity_id(hass, entry, "sensor", "shedding_required_kw")
+    capacity = entity_id(hass, entry, "sensor", "shedding_measured_kw")
+    balance = entity_id(hass, entry, "sensor", "shedding_balance_kw")
+    assert hass.states.get(required).state == "unknown"
+    monitor.slot = quarter_start(dt_util.now())
+    monitor.energy_wh = 500
+    monitor.coverage_s = 450
+    monitor.update()
+    await hass.async_block_till_done()
+    assert float(hass.states.get(required).state) == 1.8
+    assert float(hass.states.get(capacity).state) == 2.4
+    attrs = hass.states.get(capacity).attributes
+    assert attrs["capacity_status"] == "partial"
+    assert list(attrs["unknown_switches"]) == [c]
+    assert attrs["configured_maxima_w"][c] == 600
+    assert hass.states.get(balance).state == "unknown"
+
+    hass.states.async_set(c, "off")
+    await hass.async_block_till_done()
+    assert float(hass.states.get(balance).state) == 0.6
+    assert hass.states.get(capacity).attributes["active_load_control"] is False
+    assert not monitor.enabled
+
+    hass.states.async_set(pa, "unavailable", {"unit_of_measurement": "kW"})
+    await hass.async_block_till_done()
+    assert float(hass.states.get(capacity).state) == 0
+    assert hass.states.get(capacity).attributes["capacity_status"] == "partial"
+    assert hass.states.get(balance).state == "unknown"
+
+    monitor.energy_wh = 1126
+    monitor.update()
+    await hass.async_block_till_done()
+    assert hass.states.get(required).state == "unknown"
+    assert hass.states.get(required).attributes["reduction_status"] == "budget_exhausted"
+
+    monitor.demo_data = True
+    monitor.demo_started = dt_util.now()
+    monitor.update()
+    await hass.async_block_till_done()
+    for sensor in (required, capacity, balance):
+        assert hass.states.get(sensor).state == "unknown"
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
