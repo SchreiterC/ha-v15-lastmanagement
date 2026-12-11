@@ -20,6 +20,9 @@ async def async_setup_entry(hass, entry, async_add_entities):
     m = hass.data[DOMAIN][entry.entry_id]
     entities = [V15Sensor(m, key, *metadata) for key, metadata in FIELDS.items()]
     entities.extend([V15Explanation(m), V15LastCompletedQuarterSensor(m)])
+    entities.extend(V15SheddingInformationSensor(m, key) for key in (
+        "required", "measured", "balance",
+    ))
     if m.pv.configured:
         entities.extend(V15ProgramTimingSensor(m, key) for key in ("start", "end", "status"))
     if m.evcc.configured:
@@ -60,6 +63,59 @@ class V15Sensor(SensorEntity):
     def extra_state_attributes(self):
         return {"slot_start": self.monitor.data.get("slot"),
                 "estimate_only": True}
+
+    async def async_added_to_hass(self):
+        self.async_on_remove(self.monitor.subscribe(self.async_write_ha_state))
+
+
+class V15SheddingInformationSensor(SensorEntity):
+    """Informational comparison, limited to measured switch loads."""
+
+    _attr_has_entity_name = False
+    _attr_native_unit_of_measurement = UnitOfPower.KILO_WATT
+    _attr_device_class = SensorDeviceClass.POWER
+    _attr_state_class = SensorStateClass.MEASUREMENT
+
+    METADATA = {
+        "required": ("V15 Benötigte Leistungsreduktion", "required_w"),
+        "measured": ("V15 Abwurfleistung Schalter (gemessen)", "measured_w"),
+        "balance": ("V15 Abwurfreserve Schalter", "balance_w"),
+    }
+
+    def __init__(self, monitor, key):
+        self.monitor = monitor
+        self.key = key
+        self._attr_name, self.value_key = self.METADATA[key]
+        self._attr_unique_id = f"{monitor.entry.entry_id}_shedding_{key}_kw"
+        self._attr_device_info = v15_device_info(monitor)
+
+    @property
+    def native_value(self):
+        value = self.monitor.data.get("shedding_information", {}).get(self.value_key)
+        return None if value is None else round(value / 1000, 3)
+
+    @property
+    def extra_state_attributes(self):
+        info = self.monitor.data.get("shedding_information", {})
+        result = {
+            "estimate_only": True,
+            "slot_start": self.monitor.data.get("slot"),
+            "scope": "grid_import" if self.key == "required" else "configured_switches_only",
+            "reduction_status": info.get("reduction_status"),
+            "capacity_status": info.get("capacity_status"),
+            "active_load_control": info.get("active_load_control", False),
+        }
+        if self.key != "required":
+            result.update({
+                "measured_switches_w": info.get("measured_switches_w", {}),
+                "unknown_switches": info.get("unknown_switches", []),
+                "configured_maxima_w": info.get("configured_maxima_w", {}),
+                "standby_switches": info.get("standby_switches", []),
+                "excluded_switches": info.get("excluded_switches", []),
+                "evcc_excluded": info.get("evcc_excluded", False),
+                "home_connect_excluded": info.get("home_connect_excluded", False),
+            })
+        return result
 
     async def async_added_to_hass(self):
         self.async_on_remove(self.monitor.subscribe(self.async_write_ha_state))

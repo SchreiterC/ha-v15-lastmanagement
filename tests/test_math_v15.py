@@ -90,5 +90,33 @@ class TestCompletedQuarter(unittest.TestCase):
         self.assertEqual(d["slot_start"], start.isoformat())
 
 
+class TestRequiredReduction(unittest.TestCase):
+    def test_remaining_period_not_quarter_average_difference(self):
+        result = module.required_reduction(500, 450, 6800, 5, 0.5)
+        self.assertAlmostEqual(result["required_w"], 1800)
+        self.assertEqual(result["status"], "calculated")
+
+    def test_not_using_capped_instantaneous_budget(self):
+        self.assertEqual(module.required_reduction(
+            0, 450, 7000, 5, 0.5)["required_w"], 0)
+
+    def test_export_and_zero_import(self):
+        for watts in (-500, 0):
+            self.assertEqual(module.required_reduction(
+                500, 450, watts, 5, 0.5)["required_w"], 0)
+
+    def test_exhausted_and_exceeded_budget(self):
+        self.assertEqual(module.required_reduction(
+            1125, 450, 1000, 5, 0.5)["required_w"], 1000)
+        result = module.required_reduction(1126, 450, 1000, 5, 0.5)
+        self.assertIsNone(result["required_w"])
+        self.assertEqual(result["status"], "budget_exhausted")
+
+    def test_invalid_or_finished_period(self):
+        for elapsed in (900, -1, float("nan")):
+            self.assertIsNone(module.required_reduction(
+                500, elapsed, 6800, 5, 0.5)["required_w"])
+
+
 if __name__ == '__main__':
     unittest.main()
