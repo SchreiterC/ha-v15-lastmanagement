@@ -6,14 +6,26 @@ from homeassistant.const import Platform
 from .const import DOMAIN
 from .coordinator import V15Monitor
 from .config_flow import switch_title
-from .loads import SUBENTRY_LOAD, CONF_SWITCH, migrate_legacy
+from .loads import SUBENTRY_LOAD, CONF_SWITCH, migrate_legacy, base_name, load_title
 
 _LOGGER = logging.getLogger(__name__)
 
 PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR, Platform.SWITCH]
 
 
+def _normalize_load_titles(hass, entry):
+    """Rebuild "<prio> · <name> · <W> W · Messung" (e.g. after an HA rename).
+
+    Runs before the update listener is registered, so it does not reload.
+    """
+    for sub in entry.get_subentries_of_type(SUBENTRY_LOAD):
+        title = load_title(base_name(sub.title), sub.data)
+        if title != sub.title:
+            hass.config_entries.async_update_subentry(entry, sub, title=title)
+
+
 async def async_setup_entry(hass, entry):
+    _normalize_load_titles(hass, entry)
     monitor = V15Monitor(hass, entry)
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = monitor
     await monitor.async_start()
@@ -40,7 +52,7 @@ async def async_migrate_entry(hass, entry):
                 continue
             hass.config_entries.async_add_subentry(entry, ConfigSubentry(
                 data=load, subentry_type=SUBENTRY_LOAD,
-                title=switch_title(hass, switch), unique_id=switch,
+                title=load_title(switch_title(hass, switch), load), unique_id=switch,
             ))
             existing.add(switch)
         hass.config_entries.async_update_entry(

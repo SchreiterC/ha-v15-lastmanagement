@@ -27,8 +27,8 @@ class TestLegacyMigration(unittest.TestCase):
         self.assertEqual(new_data, {"limit_kw": 5.0, "future": 1})
         self.assertEqual(new_options, {"limit_kw": 4.0})
         self.assertEqual(result, [
-            {"switch_entity": "switch.b", "priority": 1, "restore_watts": 350.0},
-            {"switch_entity": "switch.a", "priority": 2, "restore_watts": 60.0,
+            {"switch_entity": "switch.b", "priority": 1, "shed_watts": 350.0},
+            {"switch_entity": "switch.a", "priority": 2, "shed_watts": 60.0,
              "power_sensor": "sensor.a"},
         ])
 
@@ -40,14 +40,14 @@ class TestLegacyMigration(unittest.TestCase):
         _, _, result = loads.migrate_legacy(
             {}, {"load_switches": ["switch.a", "switch.b"],
                  "restore_load_watts": {"switch.a": 5, "switch.b": "x"}})
-        self.assertTrue(all("restore_watts" not in load for load in result))
+        self.assertTrue(all("shed_watts" not in load for load in result))
 
 
 class TestFlatSettings(unittest.TestCase):
     def test_priority_order_and_stable_ties(self):
         entry = SimpleNamespace(data={}, options={}, subentries={
             "1": sub({"switch_entity": "switch.c", "priority": 2}),
-            "2": sub({"switch_entity": "switch.a", "priority": 1, "restore_watts": 100}),
+            "2": sub({"switch_entity": "switch.a", "priority": 1, "shed_watts": 100}),
             "3": sub({"switch_entity": "switch.b", "priority": 2, "power_sensor": "sensor.b"}),
             "4": sub({"other": True}, kind="something_else"),
         })
@@ -68,6 +68,19 @@ class TestFlatSettings(unittest.TestCase):
     def test_next_priority(self):
         self.assertEqual(loads.next_priority([]), 1)
         self.assertEqual(loads.next_priority([{"priority": 3}, {"priority": "x"}]), 4)
+
+
+class TestTitles(unittest.TestCase):
+    def test_title_parts(self):
+        load = {"priority": 2, "shed_watts": 60.0, "power_sensor": "sensor.k"}
+        self.assertEqual(loads.load_title("Kühlschrank KG 1", load), "2 · Kühlschrank KG 1 · 60 W · Messung")
+        self.assertEqual(loads.load_title("Lamp", {"priority": 1}), "1 · Lamp")
+
+    def test_base_name_round_trip_and_rename(self):
+        for title, name in [("2 · Kühlschrank KG 1 · 60 W · Messung", "Kühlschrank KG 1"),
+                            ("1 · Lamp", "Lamp"), ("1 · A · B · 7.5 W", "A · B"),
+                            ("Renamed by user", "Renamed by user"), ("", "")]:
+            self.assertEqual(loads.base_name(title), name)
 
 
 if __name__ == "__main__":

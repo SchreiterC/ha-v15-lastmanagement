@@ -34,8 +34,8 @@ from .network_costs import DRAFT_2027_NE7
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import device_registry as dr
 from .loads import (
-    SUBENTRY_LOAD, CONF_SWITCH, CONF_PRIORITY, CONF_RESTORE_W, CONF_POWER_SENSOR,
-    LEGACY_KEYS, legacy_loads, next_priority,
+    SUBENTRY_LOAD, CONF_SWITCH, CONF_PRIORITY, CONF_SHED_W, CONF_POWER_SENSOR,
+    LEGACY_KEYS, legacy_loads, next_priority, ordered_loads, base_name, load_title,
 )
 
 EVCC_OPTION_KEYS = (
@@ -345,7 +345,7 @@ def load_subentries(hass, pending):
     """Initial setup: one subentry per selected switch, in list order."""
     return [
         {"subentry_type": SUBENTRY_LOAD, "data": load, "unique_id": load[CONF_SWITCH],
-         "title": switch_title(hass, load[CONF_SWITCH])}
+         "title": load_title(switch_title(hass, load[CONF_SWITCH]), load)}
         for load in legacy_loads(pending)
     ]
 
@@ -496,6 +496,38 @@ class V15OptionsFlow(config_entries.OptionsFlow):
         return len(self.config_entry.get_subentries_of_type(SUBENTRY_LOAD))
 
     async def async_step_init(self, user_input=None):
+        """Menu: general settings or the priority overview of all loads."""
+        return self.async_show_menu(step_id="init", menu_options=["settings", "priorities"])
+
+    async def async_step_priorities(self, user_input=None):
+        """Overview of all loads in shedding order; edit every priority on one page."""
+        subs = self.config_entry.get_subentries_of_type(SUBENTRY_LOAD)
+        if not subs:
+            return self.async_abort(reason="no_loads")
+        order = {sub.data[CONF_SWITCH]: n for n, sub in enumerate(subs)}
+        ordered = [subs[order[load[CONF_SWITCH]]]
+                   for load in ordered_loads([dict(sub.data) for sub in subs])]
+        labels = priority_labels(ordered)
+        if user_input is not None:
+            for sub, label in zip(ordered, labels):
+                prio = int(user_input[label])
+                if prio != sub.data.get(CONF_PRIORITY):
+                    data = {**sub.data, CONF_PRIORITY: prio}
+                    self.hass.config_entries.async_update_subentry(
+                        self.config_entry, sub, data=data,
+                        title=load_title(base_name(sub.title), data))
+            return self.async_create_entry(title="", data=dict(self.config_entry.options))
+        return self.async_show_form(
+            step_id="priorities",
+            data_schema=vol.Schema({
+                vol.Required(label, default=int(sub.data.get(CONF_PRIORITY, 1))):
+                    vol.All(vol.Coerce(int), vol.Range(min=1, max=999))
+                for sub, label in zip(ordered, labels)
+            }),
+            description_placeholders={"overview": priority_overview(ordered)},
+        )
+
+    async def async_step_settings(self, user_input=None):
         errors = {}
         current = {**self.config_entry.data, **self.config_entry.options}
         if user_input is not None:
@@ -512,7 +544,7 @@ class V15OptionsFlow(config_entries.OptionsFlow):
                 return await self._continue_options()
             errors["base"] = error
         return self.async_show_form(
-            step_id="init", data_schema=schema(user_input or current, self.hass, include_loads=False),
+            step_id="settings", data_schema=schema(user_input or current, self.hass, include_loads=False),
             errors=errors,
         )
 
@@ -535,10 +567,11 @@ class V15OptionsFlow(config_entries.OptionsFlow):
         """Store restoration watts in the load subentries, then the options."""
         for subentry in self.config_entry.get_subentries_of_type(SUBENTRY_LOAD):
             watts = self._load_watts.get(subentry.data.get(CONF_SWITCH))
-            if watts is not None and subentry.data.get(CONF_RESTORE_W) != watts:
+            if watts is not None and subentry.data.get(CONF_SHED_W) != watts:
+                data = {**subentry.data, CONF_SHED_W: watts}
                 self.hass.config_entries.async_update_subentry(
-                    self.config_entry, subentry,
-                    data={**subentry.data, CONF_RESTORE_W: watts})
+                    self.config_entry, subentry, data=data,
+                    title=load_title(base_name(subentry.title), data))
         return self.async_create_entry(title="", data=self._pending_data)
 
     async def async_step_restore(self, user_input=None):
@@ -555,8 +588,8 @@ class V15OptionsFlow(config_entries.OptionsFlow):
             }
             return await self._continue_options()
         previous = {
-            **{sub.data[CONF_SWITCH]: sub.data[CONF_RESTORE_W]
-               for sub in subentries if CONF_RESTORE_W in sub.data},
+            **{sub.data[CONF_SWITCH]: sub.data[CONF_SHED_W]
+               for sub in subentries if CONF_SHED_W in sub.data},
             **self._previous.get(CONF_HC_POWERS, {}),
         }
         return self.async_show_form(
@@ -617,11 +650,30 @@ def load_subentry_schema(values):
             EntitySelector(EntitySelectorConfig(domain="switch")),
         vol.Required(CONF_PRIORITY, default=values.get(CONF_PRIORITY, 1)):
             vol.All(vol.Coerce(int), vol.Range(min=1, max=999)),
-        vol.Optional(CONF_RESTORE_W, description=suggested(CONF_RESTORE_W)):
-            vol.All(vol.Coerce(float), vol.Range(min=10, max=25000)),
         vol.Optional(CONF_POWER_SENSOR, description=suggested(CONF_POWER_SENSOR)):
             EntitySelector(EntitySelectorConfig(domain="sensor")),
+        vol.Optional(CONF_SHED_W, description=suggested(CONF_SHED_W)):
+            vol.All(vol.Coerce(float), vol.Range(min=10, max=25000)),
     })
+
+
+def priority_labels(subentries):
+    """Unique, readable field labels for the priority page (name, else ID)."""
+    names = [base_name(sub.title) for sub in subentries]
+    return [name if names.count(name) == 1 else f"{name} ({sub.data[CONF_SWITCH]})"
+            for name, sub in zip(names, subentries)]
+
+
+def priority_overview(subentries):
+    """Markdown table of all loads in shedding order."""
+    rows = ["| Prio | Name | W | Sensor |", "|---|---|---|---|"]
+    for sub in subentries:
+        watts = sub.data.get(CONF_SHED_W)
+        rows.append("| {} | {} | {} | {} |".format(
+            sub.data.get(CONF_PRIORITY, "?"), base_name(sub.title),
+            f"{watts:g}" if watts is not None else "–",
+            "✓" if sub.data.get(CONF_POWER_SENSOR) else "–"))
+    return "\n".join(rows)
 
 
 def load_subentry_error(data, entry, own_id=None):
@@ -651,7 +703,7 @@ class V15LoadSubentryFlow(config_entries.ConfigSubentryFlow):
             error = load_subentry_error(data, entry)
             if error is None:
                 return self.async_create_entry(
-                    title=switch_title(self.hass, data[CONF_SWITCH]),
+                    title=load_title(switch_title(self.hass, data[CONF_SWITCH]), data),
                     data=data, unique_id=data[CONF_SWITCH])
             errors["base"] = error
         loads = [dict(sub.data) for sub in entry.get_subentries_of_type(SUBENTRY_LOAD)]
@@ -667,9 +719,12 @@ class V15LoadSubentryFlow(config_entries.ConfigSubentryFlow):
             data = {k: v for k, v in user_input.items() if v not in (None, "")}
             error = load_subentry_error(data, entry, subentry.subentry_id)
             if error is None:
+                # Keep a name given via HA "rename" unless the switch changed.
+                name = (base_name(subentry.title)
+                        if data[CONF_SWITCH] == subentry.data.get(CONF_SWITCH)
+                        else switch_title(self.hass, data[CONF_SWITCH]))
                 return self.async_update_and_abort(
-                    entry, subentry, data=data,
-                    title=switch_title(self.hass, data[CONF_SWITCH]),
+                    entry, subentry, data=data, title=load_title(name, data),
                     unique_id=data[CONF_SWITCH])
             errors["base"] = error
         return self.async_show_form(

@@ -25,7 +25,7 @@ class TestFlowTranslations(unittest.TestCase):
         cls.strings = json.loads((ROOT/"strings.json").read_text())
 
     def test_german_all_settings_have_labels_and_help(self):
-        for section, step, fields in (("config", "user", FIELDS), ("options", "init", OPTION_FIELDS)):
+        for section, step, fields in (("config", "user", FIELDS), ("options", "settings", OPTION_FIELDS)):
             with self.subTest(step=step):
                 form = self.de[section]["step"][step]
                 self.assertEqual(set(form["data"]), fields)
@@ -34,7 +34,7 @@ class TestFlowTranslations(unittest.TestCase):
                 self.assertTrue(all(form["data_description"].values()))
 
     def test_english_all_settings_have_labels_and_help(self):
-        for section, step, fields in (("config", "user", FIELDS), ("options", "init", OPTION_FIELDS)):
+        for section, step, fields in (("config", "user", FIELDS), ("options", "settings", OPTION_FIELDS)):
             with self.subTest(step=step):
                 form = self.en[section]["step"][step]
                 self.assertEqual(set(form["data"]), fields)

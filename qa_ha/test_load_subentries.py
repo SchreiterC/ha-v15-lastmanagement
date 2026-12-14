@@ -74,10 +74,10 @@ async def test_migration_keeps_order_watts_and_sensors(hass: HomeAssistant):
     subs = loads_of(entry)
     assert [s.data["switch_entity"] for s in subs] == SW
     assert [s.data["priority"] for s in subs] == [1, 2, 3, 4, 5]
-    assert [s.data["restore_watts"] for s in subs] == [100.0, 200.0, 300.0, 400.0, 500.0]
+    assert [s.data["shed_watts"] for s in subs] == [100.0, 200.0, 300.0, 400.0, 500.0]
     assert [s.data["power_sensor"] for s in subs] == PW
     assert [s.unique_id for s in subs] == SW
-    assert subs[0].title == "Lab load 1"
+    assert subs[0].title == "1 · Lab load 1 · 100 W · Messung"
     # Options won over the stale data; the old switch is not migrated.
     assert all(s.data["switch_entity"] != "switch.old_lab_load" for s in subs)
     # Only the three load keys are gone; everything else is unchanged.
@@ -119,8 +119,8 @@ async def test_migration_drops_duplicates_and_orphans(hass: HomeAssistant):
     entry = await setup_legacy(hass, options=options)
     subs = loads_of(entry)
     assert [s.data["switch_entity"] for s in subs] == [SW[1], SW[0]]
-    assert "restore_watts" not in subs[0].data
-    assert subs[1].data["restore_watts"] == 100.0
+    assert "shed_watts" not in subs[0].data
+    assert subs[1].data["shed_watts"] == 100.0
     assert subs[0].data["power_sensor"] == PW[1]
     assert "power_sensor" not in subs[1].data
 
@@ -157,10 +157,10 @@ async def test_add_load_form(hass: HomeAssistant):
         result["flow_id"], {"switch_entity": new, "priority": 6, "power_sensor": PW[0]})
     assert result["errors"]["base"] == "load_power_sensor_conflict"
     result = await hass.config_entries.subentries.async_configure(
-        result["flow_id"], {"switch_entity": new, "priority": 6, "restore_watts": 800})
+        result["flow_id"], {"switch_entity": new, "priority": 6, "shed_watts": 800})
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
-    assert result["title"] == "New lab load"
+    assert result["title"] == "6 · New lab load · 800 W"
     monitor = hass.data[DOMAIN][entry.entry_id]
     assert monitor.load_entities == SW + [new]
     assert monitor.config[CONF_RESTORE_POWERS][new] == 800
@@ -175,12 +175,12 @@ async def test_edit_load_form(hass: HomeAssistant):
     assert result["type"] is FlowResultType.FORM
     # Keeping its own switch and sensor is no conflict; clearing the sensor removes it.
     result = await hass.config_entries.subentries.async_configure(
-        result["flow_id"], {"switch_entity": SW[2], "priority": 3, "restore_watts": 333})
+        result["flow_id"], {"switch_entity": SW[2], "priority": 3, "shed_watts": 333})
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "reconfigure_successful"
     await hass.async_block_till_done()
     assert entry.subentries[sub.subentry_id].data == {
-        "switch_entity": SW[2], "priority": 3, "restore_watts": 333}
+        "switch_entity": SW[2], "priority": 3, "shed_watts": 333}
     monitor = hass.data[DOMAIN][entry.entry_id]
     assert SW[2] not in monitor.load_power_sensors
     assert monitor.load_entities == SW
@@ -189,6 +189,9 @@ async def test_edit_load_form(hass: HomeAssistant):
 async def test_options_form_without_load_list(hass: HomeAssistant):
     entry = await setup_legacy(hass)
     result = await hass.config_entries.options.async_init(entry.entry_id)
+    assert result["type"] is FlowResultType.MENU
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"next_step_id": "settings"})
     assert result["type"] is FlowResultType.FORM
     fields = {str(k) for k in result["data_schema"].schema}
     assert CONF_LOADS not in fields and CONF_LOAD_MIN_W in fields
@@ -201,7 +204,7 @@ async def test_options_form_without_load_list(hass: HomeAssistant):
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     assert CONF_LOADS not in entry.options
-    assert [s.data["restore_watts"] for s in loads_of(entry)] == [111.0] * 5
+    assert [s.data["shed_watts"] for s in loads_of(entry)] == [111.0] * 5
     monitor = hass.data[DOMAIN][entry.entry_id]
     assert monitor.load_entities == SW
     assert monitor.config[CONF_RESTORE_POWERS] == watts
@@ -221,6 +224,39 @@ async def test_new_setup_creates_load_subentries(hass: HomeAssistant):
     assert entry.minor_version == 2
     assert CONF_LOADS not in entry.data and CONF_RESTORE_POWERS not in entry.data
     subs = loads_of(entry)
-    assert [(s.data["switch_entity"], s.data["priority"], s.data["restore_watts"])
+    assert [(s.data["switch_entity"], s.data["priority"], s.data["shed_watts"])
             for s in subs] == [(SW[0], 1, 700.0), (SW[1], 2, 900.0)]
     assert hass.data[DOMAIN][entry.entry_id].load_entities == SW[:2]
+
+
+async def test_priorities_page_reorders_and_retitles(hass: HomeAssistant):
+    entry = await setup_legacy(hass)
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"next_step_id": "priorities"})
+    assert result["step_id"] == "priorities"
+    labels = [str(k) for k in result["data_schema"].schema]
+    assert labels == [f"Lab load {n}" for n in range(1, 6)]
+    assert "| 1 | Lab load 1 | 100 | ✓ |" in result["description_placeholders"]["overview"]
+    new = {label: prio for label, prio in zip(labels, [5, 4, 3, 2, 1])}
+    result = await hass.config_entries.options.async_configure(result["flow_id"], new)
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    assert hass.data[DOMAIN][entry.entry_id].load_entities == SW[::-1]
+    assert loads_of(entry)[0].title == "1 · Lab load 5 · 500 W · Messung"
+    assert CONF_DYNAMIC_LOADS in entry.options  # options untouched
+
+
+async def test_rename_in_ha_keeps_name_and_rebuilds_prefix(hass: HomeAssistant):
+    entry = await setup_legacy(hass)
+    sub = loads_of(entry)[1]
+    hass.config_entries.async_update_subentry(entry, sub, title="Fridge")
+    await hass.async_block_till_done()
+    assert entry.subentries[sub.subentry_id].title == "2 · Fridge · 200 W · Messung"
+    result = await hass.config_entries.subentries.async_init(
+        (entry.entry_id, "load"),
+        context={"source": SOURCE_RECONFIGURE, "subentry_id": sub.subentry_id})
+    result = await hass.config_entries.subentries.async_configure(
+        result["flow_id"], {"switch_entity": SW[1], "priority": 7, "shed_watts": 90})
+    await hass.async_block_till_done()
+    assert entry.subentries[sub.subentry_id].title == "7 · Fridge · 90 W"
