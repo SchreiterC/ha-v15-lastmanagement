@@ -1,6 +1,7 @@
 """UI setup and Options for V15, optional load restoration and evcc controls."""
 import voluptuous as vol
 from homeassistant import config_entries
+from homeassistant.core import callback
 from homeassistant.helpers.selector import EntitySelector, EntitySelectorConfig
 
 from .const import (
@@ -31,6 +32,11 @@ from .home_connect_support import selectable_pause_buttons, validate_pause_butto
 from .pv_start_logic import parse_clock
 from .network_costs import DRAFT_2027_NE7
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import device_registry as dr
+from .loads import (
+    SUBENTRY_LOAD, CONF_SWITCH, CONF_PRIORITY, CONF_RESTORE_W, CONF_POWER_SENSOR,
+    LEGACY_KEYS, legacy_loads, next_priority,
+)
 
 EVCC_OPTION_KEYS = (
     CONF_EVCC_CURRENT, CONF_EVCC_MODE, CONF_EVCC_POWER, CONF_EVCC_PHASES,
@@ -40,8 +46,12 @@ EVCC_OPTION_KEYS = (
 )
 
 
-def schema(values=None, hass=None):
-    """Keep existing config field IDs and opt-in defaults."""
+def schema(values=None, hass=None, include_loads=True):
+    """Keep existing config field IDs and opt-in defaults.
+
+    The initial setup still offers the switch list (simple first setup). In
+    the options, loads are managed as config subentries instead.
+    """
     values = values or {}
     grid = EntitySelector(EntitySelectorConfig(domain="sensor"))
     loads = EntitySelector(EntitySelectorConfig(domain="switch", multiple=True))
@@ -56,8 +66,13 @@ def schema(values=None, hass=None):
         vol.Required(CONF_REVERSED, default=values.get(CONF_REVERSED, False)): bool,
         vol.Required(CONF_STALE, default=values.get(CONF_STALE, DEFAULT_STALE)):
             vol.All(vol.Coerce(int), vol.Range(min=15, max=3600)),
-        vol.Optional(CONF_LOADS, default=values.get(CONF_LOADS, [])): loads,
+        **({vol.Optional(CONF_LOADS, default=values.get(CONF_LOADS, [])): loads}
+           if include_loads else {}),
         vol.Required(CONF_DYNAMIC_LOADS, default=values.get(CONF_DYNAMIC_LOADS, False)): bool,
+        **({} if include_loads else {
+            vol.Required(CONF_LOAD_MIN_W,
+                         default=values.get(CONF_LOAD_MIN_W, DEFAULT_LOAD_MIN_W)):
+                vol.All(vol.Coerce(float), vol.Range(min=0, max=5000))}),
         vol.Optional(CONF_HC_PAUSE, default=values.get(CONF_HC_PAUSE, [])): hc,
         vol.Required(CONF_RESTORE, default=values.get(CONF_RESTORE, DEFAULT_RESTORE)): bool,
         vol.Required(CONF_RESTORE_STABLE,
@@ -284,12 +299,14 @@ def pv_start_error(data, hass):
     return None
 
 
-def validation_error(data, hass=None):
+def validation_error(data, hass=None, load_count=None):
+    """load_count: number of load subentries (options); None = use the list."""
+    has_loads = bool(data.get(CONF_LOADS)) if load_count is None else load_count > 0
     if data[CONF_RESERVE] >= data[CONF_LIMIT]:
         return "reserve_too_high"
-    if data.get(CONF_DYNAMIC_LOADS) and not data.get(CONF_LOADS):
+    if data.get(CONF_DYNAMIC_LOADS) and not has_loads:
         return "dynamic_loads_require_switches"
-    if data.get(CONF_RESTORE, False) and not (data.get(CONF_LOADS) or data.get(CONF_HC_PAUSE)):
+    if data.get(CONF_RESTORE, False) and not (has_loads or data.get(CONF_HC_PAUSE)):
         return "restore_requires_loads"
     if data.get(CONF_HC_PAUSE) and not data.get(CONF_RESTORE, False):
         return "home_connect_requires_restore"
@@ -306,8 +323,42 @@ def evcc_error(data):
     return None
 
 
+def switch_title(hass, entity_id):
+    """Readable subentry title: state name, registry name, device name, ID."""
+    state = hass.states.get(entity_id)
+    if state is not None and state.attributes.get("friendly_name"):
+        return str(state.attributes["friendly_name"])
+    entry = er.async_get(hass).async_get(entity_id)
+    if entry is not None:
+        if entry.name:
+            return entry.name
+        device = dr.async_get(hass).async_get(entry.device_id) if entry.device_id else None
+        device_name = device and (device.name_by_user or device.name)
+        if device_name:
+            return f"{device_name} {entry.original_name}" if entry.original_name else device_name
+        if entry.original_name:
+            return entry.original_name
+    return entity_id
+
+
+def load_subentries(hass, pending):
+    """Initial setup: one subentry per selected switch, in list order."""
+    return [
+        {"subentry_type": SUBENTRY_LOAD, "data": load, "unique_id": load[CONF_SWITCH],
+         "title": switch_title(hass, load[CONF_SWITCH])}
+        for load in legacy_loads(pending)
+    ]
+
+
 class V15ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     VERSION = 1
+    # 1.2: shed loads are config subentries (migrated from load_switches).
+    MINOR_VERSION = 2
+
+    @classmethod
+    @callback
+    def async_get_supported_subentry_types(cls, config_entry):
+        return {SUBENTRY_LOAD: V15LoadSubentryFlow}
 
     async def async_step_user(self, user_input=None):
         errors = {}
@@ -343,7 +394,10 @@ class V15ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def _create_setup_entry(self):
         await self.async_set_unique_id("v15_main")
         self._abort_if_unique_id_configured()
-        return self.async_create_entry(title="V15 Lastmanagement", data=self._pending_data)
+        subentries = load_subentries(self.hass, self._pending_data)
+        data = {k: v for k, v in self._pending_data.items() if k not in LEGACY_KEYS}
+        return self.async_create_entry(
+            title="V15 Lastmanagement", data=data, subentries=subentries)
 
     async def async_step_restore(self, user_input=None):
         if user_input is not None:
@@ -436,29 +490,33 @@ class V15ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
 
 class V15OptionsFlow(config_entries.OptionsFlow):
+    """Global settings. Shed loads are edited as subentries ("Verbraucher")."""
+
+    def _load_count(self):
+        return len(self.config_entry.get_subentries_of_type(SUBENTRY_LOAD))
+
     async def async_step_init(self, user_input=None):
         errors = {}
         current = {**self.config_entry.data, **self.config_entry.options}
         if user_input is not None:
-            error = validation_error(user_input, self.hass)
+            error = validation_error(user_input, self.hass, self._load_count())
             if error is None:
-                self._pending_data = dict(user_input)
+                self._pending_data = {
+                    k: v for k, v in user_input.items() if k not in LEGACY_KEYS}
                 self._previous = current
-                if user_input.get(CONF_RESTORE):
-                    return await self.async_step_restore()
-                self._pending_data[CONF_RESTORE_POWERS] = {}
                 self._pending_data[CONF_HC_POWERS] = {}
+                self._load_watts = {}
+                if user_input.get(CONF_RESTORE) and (
+                        self._load_count() or user_input.get(CONF_HC_PAUSE)):
+                    return await self.async_step_restore()
                 return await self._continue_options()
             errors["base"] = error
         return self.async_show_form(
-            step_id="init", data_schema=schema(user_input or current, self.hass), errors=errors
+            step_id="init", data_schema=schema(user_input or current, self.hass, include_loads=False),
+            errors=errors,
         )
 
     async def _continue_options(self):
-        if (self._pending_data.get(CONF_DYNAMIC_LOADS)
-                and CONF_LOAD_POWER_SENSORS not in self._pending_data):
-            return await self.async_step_load_power()
-        self._pending_data.setdefault(CONF_LOAD_POWER_SENSORS, {})
         if self._pending_data.get(CONF_EVCC_CONFIGURED):
             return await self.async_step_evcc()
         return await self._finish_options()
@@ -471,55 +529,39 @@ class V15OptionsFlow(config_entries.OptionsFlow):
     async def _finish_cost_options(self):
         if self._pending_data.get(CONF_COST_CONFIGURED):
             return await self.async_step_network_costs()
+        return self._create_options_entry()
+
+    def _create_options_entry(self):
+        """Store restoration watts in the load subentries, then the options."""
+        for subentry in self.config_entry.get_subentries_of_type(SUBENTRY_LOAD):
+            watts = self._load_watts.get(subentry.data.get(CONF_SWITCH))
+            if watts is not None and subentry.data.get(CONF_RESTORE_W) != watts:
+                self.hass.config_entries.async_update_subentry(
+                    self.config_entry, subentry,
+                    data={**subentry.data, CONF_RESTORE_W: watts})
         return self.async_create_entry(title="", data=self._pending_data)
 
     async def async_step_restore(self, user_input=None):
+        """Restoration power per load, as before (switch watts go to subentries)."""
+        subentries = self.config_entry.get_subentries_of_type(SUBENTRY_LOAD)
+        switches = [sub.data[CONF_SWITCH] for sub in subentries]
+        buttons = self._pending_data.get(CONF_HC_PAUSE, [])
         if user_input is not None:
-            self._pending_data[CONF_RESTORE_POWERS] = {
-                entity_id: float(user_input[entity_id])
-                for entity_id in self._pending_data.get(CONF_LOADS, [])
+            self._load_watts = {
+                entity_id: float(user_input[entity_id]) for entity_id in switches
             }
             self._pending_data[CONF_HC_POWERS] = {
-                entity_id: float(user_input[entity_id])
-                for entity_id in self._pending_data.get(CONF_HC_PAUSE, [])
+                entity_id: float(user_input[entity_id]) for entity_id in buttons
             }
             return await self._continue_options()
+        previous = {
+            **{sub.data[CONF_SWITCH]: sub.data[CONF_RESTORE_W]
+               for sub in subentries if CONF_RESTORE_W in sub.data},
+            **self._previous.get(CONF_HC_POWERS, {}),
+        }
         return self.async_show_form(
-            step_id="restore", data_schema=restore_schema(
-                self._pending_data.get(CONF_LOADS, []) + self._pending_data.get(CONF_HC_PAUSE, []),
-                {**self._previous.get(CONF_RESTORE_POWERS, {}), **self._previous.get(CONF_HC_POWERS, {})}
-            ),
-            description_placeholders=restore_description_placeholders(
-                self._pending_data.get(CONF_LOADS, []) + self._pending_data.get(CONF_HC_PAUSE, [])),
-        )
-
-    async def async_step_load_power(self, user_input=None):
-        errors = {}
-        loads = list(dict.fromkeys(self._pending_data.get(CONF_LOADS, [])))
-        previous = self._previous
-        if user_input is not None:
-            mapping = load_power_mapping(user_input, self._pending_data)
-            if mapping is not None:
-                self._pending_data[CONF_LOAD_POWER_SENSORS] = mapping
-                self._pending_data[CONF_LOAD_MIN_W] = user_input[CONF_LOAD_MIN_W]
-                return await self._continue_options()
-            errors["base"] = "load_power_sensor_conflict"
-        if user_input is not None:
-            selected = user_input
-        else:
-            selected = suggest_load_power_sensors(self.hass, loads, self._pending_data[CONF_GRID])
-            if previous.get(CONF_DYNAMIC_LOADS):
-                # Respect explicit previous choices, including unmapped switches.
-                for switch in previous.get(CONF_LOADS, []):
-                    selected.pop(switch, None)
-                selected.update(previous.get(CONF_LOAD_POWER_SENSORS, {}) or {})
-        return self.async_show_form(
-            step_id="load_power", errors=errors,
-            data_schema=load_power_schema(
-                loads, selected,
-                (user_input or previous).get(CONF_LOAD_MIN_W, DEFAULT_LOAD_MIN_W),
-            ),
-            description_placeholders={"switches": restore_description_placeholders(loads)["switches"]},
+            step_id="restore", data_schema=restore_schema(switches + buttons, previous),
+            description_placeholders=restore_description_placeholders(switches + buttons),
         )
 
     async def async_step_evcc(self, user_input=None):
@@ -556,10 +598,81 @@ class V15OptionsFlow(config_entries.OptionsFlow):
             error = network_cost_error(user_input)
             if error is None:
                 self._pending_data.update(user_input)
-                return self.async_create_entry(title="", data=self._pending_data)
+                return self._create_options_entry()
             errors["base"] = error
         return self.async_show_form(
             step_id="network_costs",
             data_schema=network_cost_schema(user_input or self._previous),
             errors=errors,
         )
+
+
+def load_subentry_schema(values):
+    """One shed load: switch, priority (1 = shed first), optional details."""
+    def suggested(key):
+        value = values.get(key)
+        return {"suggested_value": value} if value not in (None, "") else None
+    return vol.Schema({
+        vol.Required(CONF_SWITCH, default=values.get(CONF_SWITCH, vol.UNDEFINED)):
+            EntitySelector(EntitySelectorConfig(domain="switch")),
+        vol.Required(CONF_PRIORITY, default=values.get(CONF_PRIORITY, 1)):
+            vol.All(vol.Coerce(int), vol.Range(min=1, max=999)),
+        vol.Optional(CONF_RESTORE_W, description=suggested(CONF_RESTORE_W)):
+            vol.All(vol.Coerce(float), vol.Range(min=10, max=25000)),
+        vol.Optional(CONF_POWER_SENSOR, description=suggested(CONF_POWER_SENSOR)):
+            EntitySelector(EntitySelectorConfig(domain="sensor")),
+    })
+
+
+def load_subentry_error(data, entry, own_id=None):
+    """Same safety rules as the former list: unique switch and sensor, no grid."""
+    config = {**entry.data, **entry.options}
+    others = [sub for sid, sub in entry.subentries.items()
+              if sub.subentry_type == SUBENTRY_LOAD and sid != own_id]
+    if any(sub.data.get(CONF_SWITCH) == data[CONF_SWITCH] for sub in others):
+        return "load_already_configured"
+    sensor = data.get(CONF_POWER_SENSOR)
+    if sensor:
+        if sensor == config.get(CONF_GRID) or not sensor.startswith("sensor."):
+            return "load_power_sensor_conflict"
+        if any(sub.data.get(CONF_POWER_SENSOR) == sensor for sub in others):
+            return "load_power_sensor_conflict"
+    return None
+
+
+class V15LoadSubentryFlow(config_entries.ConfigSubentryFlow):
+    """Add or edit one shed load ("Verbraucher")."""
+
+    async def async_step_user(self, user_input=None):
+        entry = self._get_entry()
+        errors = {}
+        if user_input is not None:
+            data = {k: v for k, v in user_input.items() if v not in (None, "")}
+            error = load_subentry_error(data, entry)
+            if error is None:
+                return self.async_create_entry(
+                    title=switch_title(self.hass, data[CONF_SWITCH]),
+                    data=data, unique_id=data[CONF_SWITCH])
+            errors["base"] = error
+        loads = [dict(sub.data) for sub in entry.get_subentries_of_type(SUBENTRY_LOAD)]
+        values = user_input or {CONF_PRIORITY: next_priority(loads)}
+        return self.async_show_form(
+            step_id="user", data_schema=load_subentry_schema(values), errors=errors)
+
+    async def async_step_reconfigure(self, user_input=None):
+        entry = self._get_entry()
+        subentry = self._get_reconfigure_subentry()
+        errors = {}
+        if user_input is not None:
+            data = {k: v for k, v in user_input.items() if v not in (None, "")}
+            error = load_subentry_error(data, entry, subentry.subentry_id)
+            if error is None:
+                return self.async_update_and_abort(
+                    entry, subentry, data=data,
+                    title=switch_title(self.hass, data[CONF_SWITCH]),
+                    unique_id=data[CONF_SWITCH])
+            errors["base"] = error
+        return self.async_show_form(
+            step_id="reconfigure",
+            data_schema=load_subentry_schema(user_input or dict(subentry.data)),
+            errors=errors)

@@ -163,14 +163,13 @@
     "step": {
       "init": {
         "title": "V15 Lastmanagement – Settings",
-        "description": "Configure load shedding and automatic load restoration. When restoration is enabled, a separate page requests the estimated maximum power (W) of each selected load. Changing settings resets previous load-restoration ownership.\n\n**The two restart options only re-enable previously enabled V15 controllers; they do not restore shed loads or a previous dishwasher start authorization.**\n\n**Home Connect pause/resume is optional and requires automatic load restoration.**",
+        "description": "Configure load shedding and automatic load restoration. When restoration is enabled, a separate page requests the estimated maximum power (W) of each selected load. Changing settings resets previous load-restoration ownership.\n\n**The two restart options only re-enable previously enabled V15 controllers; they do not restore shed loads or a previous dishwasher start authorization.**\n\n**Home Connect pause/resume is optional and requires automatic load restoration.**\n\n**Loads** are managed on the integration page: each load is a separate entry (**Add load**, edit via ⋮). There you set the switch, the priority (1 = shed first), the estimated maximum power and an optional power sensor.",
         "data": {
           "grid_sensor": "Grid power sensor",
           "limit_kw": "15-minute average demand threshold (kW)",
           "reserve_kw": "Safety reserve (kW)",
           "reverse_sign": "Reverse grid sensor sign",
           "stale_seconds": "Maximum age of a measurement (seconds)",
-          "load_switches": "Switches eligible for load shedding (in priority order)",
           "auto_restore": "Automatically switch previously shed loads back on",
           "restore_stable_seconds": "Required period of sufficient headroom (seconds)",
           "restore_min_off_seconds": "Minimum off duration per load (seconds)",
@@ -181,7 +180,8 @@
           "restore_live_control_on_restart": "Resume load shedding after restart (only if previously enabled)",
           "restore_pv_start_on_restart": "Resume PV start control after restart (only if previously enabled)",
           "network_costs_configured": "Configure optional Austrian grid capacity charge preview",
-          "dynamic_load_selection": "Dynamic shedding using measured power"
+          "dynamic_load_selection": "Dynamic shedding using measured power",
+          "load_minimum_watts": "Shedding threshold for metered loads (W)"
         },
         "data_description": {
           "grid_sensor": "Current grid power sensor, in W or kW. Positive values should normally indicate grid import.",
@@ -189,7 +189,6 @@
           "reserve_kw": "Safety headroom below the threshold. For example, 5.0 kW limit minus 0.5 kW reserve gives a 4.5 kW target.",
           "reverse_sign": "Enable only if your sensor reports grid import as a negative value.",
           "stale_seconds": "Older measurements are treated as invalid. V15 does not switch any loads when measurements are invalid.",
-          "load_switches": "Select only explicitly approved, non-critical switches. The order determines which load is shed first.",
           "auto_restore": "Only loads that V15 itself switched off in this run can be restored after sufficient power headroom. Live control must also be enabled separately.",
           "restore_stable_seconds": "Available headroom must remain sufficient for this long before restoration is permitted.",
           "restore_min_off_seconds": "A load shed by V15 remains off for at least this period, even if headroom becomes available sooner.",
@@ -200,7 +199,8 @@
           "restore_live_control_on_restart": "Remembers whether the “V15 Active Load Shedding” switch was on and re-enables it after a Home Assistant restart or integration reload. If it was off, it stays off. Actual shedding still requires valid meter data and sufficient measurement coverage. Loads shed before the restart are not automatically switched back on.",
           "restore_pv_start_on_restart": "Remembers whether the “V15 PV Program Start” switch was on and re-enables this controller after restart or reload. This does not start a dishwasher program. Any previous one-shot authorization is invalid. For a new cycle, switch the start authorization helper OFF and then deliberately back ON after restart.",
           "network_costs_configured": "Informational only; does not change V15 switching. Model for grid level 7 using the nonbinding 2027 E-Control draft or manually entered rates. Not an invoice.",
-          "dynamic_load_selection": "Optional: assign power sensors to switches. With valid, fresh measurements, loads at or below the threshold are skipped. Shedding priority remains unchanged."
+          "dynamic_load_selection": "Optional: assign power sensors to switches. With valid, fresh measurements, loads at or below the threshold are skipped. Shedding priority remains unchanged.",
+          "load_minimum_watts": "With dynamic shedding, a load is skipped when its valid measured power is at or below this value (e.g. 10 W for standby loads)."
         }
       },
       "restore": {
@@ -337,6 +337,56 @@
           "aborting": "Program aborting",
           "delayed_start": "Delayed start on appliance"
         }
+      }
+    }
+  },
+  "config_subentries": {
+    "load": {
+      "entry_type": "Load",
+      "initiate_flow": {
+        "user": "Add load"
+      },
+      "step": {
+        "user": {
+          "title": "Add load",
+          "description": "Select only explicitly approved, non-critical switches. Loads are shed in ascending priority (1 = first) and restored in reverse order of shedding.",
+          "data": {
+            "switch_entity": "Switch",
+            "priority": "Priority",
+            "restore_watts": "Estimated maximum power (W)",
+            "power_sensor": "Power sensor (optional)"
+          },
+          "data_description": {
+            "switch_entity": "Switch that V15 may turn off.",
+            "priority": "1 = shed first. Equal values keep the order in which the loads were added.",
+            "restore_watts": "Required for automatic restoration: conservative maximum power including startup surge, in W (not kW).",
+            "power_sensor": "Measures the actual power of this switch (W or kW). Used only with dynamic shedding. Never the grid sensor; one sensor per load."
+          }
+        },
+        "reconfigure": {
+          "title": "Edit load",
+          "description": "Select only explicitly approved, non-critical switches. Loads are shed in ascending priority (1 = first) and restored in reverse order of shedding.",
+          "data": {
+            "switch_entity": "Switch",
+            "priority": "Priority",
+            "restore_watts": "Estimated maximum power (W)",
+            "power_sensor": "Power sensor (optional)"
+          },
+          "data_description": {
+            "switch_entity": "Switch that V15 may turn off.",
+            "priority": "1 = shed first. Equal values keep the order in which the loads were added.",
+            "restore_watts": "Required for automatic restoration: conservative maximum power including startup surge, in W (not kW).",
+            "power_sensor": "Measures the actual power of this switch (W or kW). Used only with dynamic shedding. Never the grid sensor; one sensor per load."
+          }
+        }
+      },
+      "error": {
+        "load_already_configured": "This switch is already configured as a load.",
+        "load_power_sensor_conflict": "The power sensor must not be the grid sensor and may be assigned to only one load."
+      },
+      "abort": {
+        "already_configured": "This switch is already configured as a load.",
+        "reconfigure_successful": "Load updated."
       }
     }
   }

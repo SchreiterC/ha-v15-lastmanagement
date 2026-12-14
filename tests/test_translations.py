@@ -13,6 +13,8 @@ FIELDS = {
     "restore_pv_start_on_restart",
     "network_costs_configured", "dynamic_load_selection",
 }
+# Options: loads are config subentries; the threshold moved to the main form.
+OPTION_FIELDS = (FIELDS - {"load_switches"}) | {"load_minimum_watts"}
 
 
 class TestFlowTranslations(unittest.TestCase):
@@ -23,20 +25,20 @@ class TestFlowTranslations(unittest.TestCase):
         cls.strings = json.loads((ROOT/"strings.json").read_text())
 
     def test_german_all_settings_have_labels_and_help(self):
-        for section, step in (("config", "user"), ("options", "init")):
+        for section, step, fields in (("config", "user", FIELDS), ("options", "init", OPTION_FIELDS)):
             with self.subTest(step=step):
                 form = self.de[section]["step"][step]
-                self.assertEqual(set(form["data"]), FIELDS)
-                self.assertEqual(set(form["data_description"]), FIELDS)
+                self.assertEqual(set(form["data"]), fields)
+                self.assertEqual(set(form["data_description"]), fields)
                 self.assertTrue(all(form["data"].values()))
                 self.assertTrue(all(form["data_description"].values()))
 
     def test_english_all_settings_have_labels_and_help(self):
-        for section, step in (("config", "user"), ("options", "init")):
+        for section, step, fields in (("config", "user", FIELDS), ("options", "init", OPTION_FIELDS)):
             with self.subTest(step=step):
                 form = self.en[section]["step"][step]
-                self.assertEqual(set(form["data"]), FIELDS)
-                self.assertEqual(set(form["data_description"]), FIELDS)
+                self.assertEqual(set(form["data"]), fields)
+                self.assertEqual(set(form["data_description"]), fields)
 
     def test_second_page_contains_visible_explanation(self):
         for language, content in (("de", self.de), ("en", self.en)):
