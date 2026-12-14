@@ -1,5 +1,6 @@
 """V15 Lastmanagement custom integration."""
 from homeassistant.const import Platform
+from homeassistant.loader import async_get_integration
 from .const import DOMAIN
 from .coordinator import V15Monitor
 
@@ -8,6 +9,7 @@ PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR, Platform.SWITCH]
 
 async def async_setup_entry(hass, entry):
     monitor = V15Monitor(hass, entry)
+    monitor.integration_version = str((await async_get_integration(hass, DOMAIN)).version)
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = monitor
     await monitor.async_start()
     try:
