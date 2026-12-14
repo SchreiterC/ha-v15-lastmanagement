@@ -1,3 +1,12 @@
+## Unreleased – Verbraucher als Untereinträge / Loads as config subentries
+
+- Each shed load is a separate config subentry ("Load") with switch, priority (1 = shed first), optional power sensor and power when shedding. Existing entries are migrated automatically (1.1 → 1.2): list order becomes priority 1…n, restoration watts and power sensors move into the loads, options take precedence over data as before, all other settings are kept. Control logic unchanged.
+- Jeder abwerfbare Verbraucher ist ein eigener Untereintrag („Verbraucher“) mit Schalter, Priorität (1 = wird zuerst abgeworfen), optionalem Leistungssensor und Leistung Abwerfen. Bestehende Einträge werden automatisch migriert (1.1 → 1.2): Listenreihenfolge wird Priorität 1…n, Leistungen und Leistungssensoren wandern in die Verbraucher, Optionen haben wie bisher Vorrang vor den Daten, alle übrigen Einstellungen bleiben erhalten. Regellogik unverändert.
+- Load titles show priority, power and sensor (`2 · Fridge · 60 W · Messung`); Home Assistant sorts the list by title, so it appears in shedding order. A name given via "Rename" is kept. Equal priorities are ordered alphabetically by name, as listed.
+- Titel zeigen Priorität, Leistung und Sensor; Home Assistant sortiert die Liste nach Titel, also in Abwurfreihenfolge. Ein über „Umbenennen“ vergebener Name bleibt erhalten. Gleiche Prioritäten werden alphabetisch nach Name abgearbeitet, wie in der Liste.
+- "Configure" opens a menu: settings (previous form without the switch list) and load priorities (overview table, all priorities on one page).
+- „Konfigurieren“ öffnet ein Menü: Einstellungen (bisheriges Formular ohne Schalterliste) und Prioritäten der Verbraucher (Übersicht, alle Prioritäten auf einer Seite).
+
 ## 0.4.2 (2026-12-11) – Viertelstundenwerte und Abwurfpotenzial / Quarter-hour and shedding diagnostics
 
 - Read-only sensors for required remaining-quarter import reduction, measured switch shedding potential and their balance. Separate unknown loads and configured maximum restoration watts; no evcc or Home Connect double counting, no changes to control decisions.
