@@ -77,7 +77,7 @@ async def test_migration_keeps_order_watts_and_sensors(hass: HomeAssistant):
     assert [s.data["shed_watts"] for s in subs] == [100.0, 200.0, 300.0, 400.0, 500.0]
     assert [s.data["power_sensor"] for s in subs] == PW
     assert [s.unique_id for s in subs] == SW
-    assert subs[0].title == "1 · Lab load 1 · 100 W · Messung"
+    assert subs[0].title == "1 · Lab load 1 · 100 W · 📈"
     # Options won over the stale data; the old switch is not migrated.
     assert all(s.data["switch_entity"] != "switch.old_lab_load" for s in subs)
     # Only the three load keys are gone; everything else is unchanged.
@@ -237,13 +237,13 @@ async def test_priorities_page_reorders_and_retitles(hass: HomeAssistant):
     assert result["step_id"] == "priorities"
     labels = [str(k) for k in result["data_schema"].schema]
     assert labels == [f"Lab load {n}" for n in range(1, 6)]
-    assert "| 1 | Lab load 1 | 100 | ✓ |" in result["description_placeholders"]["overview"]
+    assert "| 1 | Lab load 1 | 100 | 📈 |" in result["description_placeholders"]["overview"]
     new = {label: prio for label, prio in zip(labels, [5, 4, 3, 2, 1])}
     result = await hass.config_entries.options.async_configure(result["flow_id"], new)
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     assert hass.data[DOMAIN][entry.entry_id].load_entities == SW[::-1]
-    assert loads_of(entry)[0].title == "1 · Lab load 5 · 500 W · Messung"
+    assert loads_of(entry)[0].title == "1 · Lab load 5 · 500 W · 📈"
     assert CONF_DYNAMIC_LOADS in entry.options  # options untouched
 
 
@@ -252,7 +252,7 @@ async def test_rename_in_ha_keeps_name_and_rebuilds_prefix(hass: HomeAssistant):
     sub = loads_of(entry)[1]
     hass.config_entries.async_update_subentry(entry, sub, title="Fridge")
     await hass.async_block_till_done()
-    assert entry.subentries[sub.subentry_id].title == "2 · Fridge · 200 W · Messung"
+    assert entry.subentries[sub.subentry_id].title == "2 · Fridge · 200 W · 📈"
     result = await hass.config_entries.subentries.async_init(
         (entry.entry_id, "load"),
         context={"source": SOURCE_RECONFIGURE, "subentry_id": sub.subentry_id})

@@ -367,7 +367,7 @@
           "data": {
             "switch_entity": "Schalter",
             "priority": "Priorität",
-            "power_sensor": "Leistungssensor (optional)",
+            "power_sensor": "Leistungssensor 📈 (optional)",
             "shed_watts": "Leistung Abwerfen (W)"
           },
           "data_description": {
@@ -383,7 +383,7 @@
           "data": {
             "switch_entity": "Schalter",
             "priority": "Priorität",
-            "power_sensor": "Leistungssensor (optional)",
+            "power_sensor": "Leistungssensor 📈 (optional)",
             "shed_watts": "Leistung Abwerfen (W)"
           },
           "data_description": {

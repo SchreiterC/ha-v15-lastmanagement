@@ -14,7 +14,7 @@ PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR, Platform.SWITCH]
 
 
 def _normalize_load_titles(hass, entry):
-    """Rebuild "<prio> · <name> · <W> W · Messung" (e.g. after an HA rename).
+    """Rebuild "<prio> · <name> · <W> W · 📈" (e.g. after an HA rename).
 
     Runs before the update listener is registered, so it does not reload.
     """

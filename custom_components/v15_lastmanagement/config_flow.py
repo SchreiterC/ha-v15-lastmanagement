@@ -676,7 +676,7 @@ def priority_overview(subentries):
         rows.append("| {} | {} | {} | {} |".format(
             sub.data.get(CONF_PRIORITY, "?"), base_name(sub.title),
             f"{watts:g}" if watts is not None else "–",
-            "✓" if sub.data.get(CONF_POWER_SENSOR) else "–"))
+            "📈" if sub.data.get(CONF_POWER_SENSOR) else "–"))
     return "\n".join(rows)
 
 

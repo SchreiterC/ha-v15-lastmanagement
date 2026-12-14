@@ -367,7 +367,7 @@
           "data": {
             "switch_entity": "Switch",
             "priority": "Priority",
-            "power_sensor": "Power sensor (optional)",
+            "power_sensor": "Power sensor 📈 (optional)",
             "shed_watts": "Power when shedding (W)"
           },
           "data_description": {
@@ -383,7 +383,7 @@
           "data": {
             "switch_entity": "Switch",
             "priority": "Priority",
-            "power_sensor": "Power sensor (optional)",
+            "power_sensor": "Power sensor 📈 (optional)",
             "shed_watts": "Power when shedding (W)"
           },
           "data_description": {

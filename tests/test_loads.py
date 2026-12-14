@@ -85,11 +85,11 @@ class TestFlatSettings(unittest.TestCase):
 class TestTitles(unittest.TestCase):
     def test_title_parts(self):
         load = {"priority": 2, "shed_watts": 60.0, "power_sensor": "sensor.k"}
-        self.assertEqual(loads.load_title("Kühlschrank KG 1", load), "2 · Kühlschrank KG 1 · 60 W · Messung")
+        self.assertEqual(loads.load_title("Kühlschrank KG 1", load), "2 · Kühlschrank KG 1 · 60 W · 📈")
         self.assertEqual(loads.load_title("Lamp", {"priority": 1}), "1 · Lamp")
 
     def test_base_name_round_trip_and_rename(self):
-        for title, name in [("2 · Kühlschrank KG 1 · 60 W · Messung", "Kühlschrank KG 1"),
+        for title, name in [("2 · Kühlschrank KG 1 · 60 W · 📈", "Kühlschrank KG 1"),
                             ("1 · Lamp", "Lamp"), ("1 · A · B · 7.5 W", "A · B"),
                             ("Renamed by user", "Renamed by user"), ("", "")]:
             self.assertEqual(loads.base_name(title), name)

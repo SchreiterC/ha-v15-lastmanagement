@@ -16,6 +16,8 @@ CONF_SWITCH = "switch_entity"
 CONF_PRIORITY = "priority"
 CONF_SHED_W = "shed_watts"  # running power (no startup peak), also used for restoration
 CONF_POWER_SENSOR = "power_sensor"
+# Language-neutral mark for "power sensor configured" (titles are not translated).
+SENSOR_MARK = "📈"
 
 LEGACY_KEYS = (CONF_LOADS, CONF_RESTORE_POWERS, CONF_LOAD_POWER_SENSORS)
 
@@ -125,10 +127,10 @@ def next_priority(loads):
     return max(prios, default=0) + 1
 
 
-# Subentry title: "<priority> · <name> · <W> W · Messung". HA shows only the
+# Subentry title: "<priority> · <name> · <W> W · 📈". HA shows only the
 # title per subentry, so the key facts go there. The name part is kept when
 # the user renames the subentry in HA; only prefix and suffix are rebuilt.
-_TITLE = re.compile(r"^\d+ · (?P<name>.*?)(?: · \d+(?:\.\d+)? W)?(?: · Messung)?$")
+_TITLE = re.compile(r"^\d+ · (?P<name>.*?)(?: · \d+(?:\.\d+)? W)?(?: · 📈)?$")
 
 
 def base_name(title):
@@ -142,5 +144,5 @@ def load_title(name, load):
     if watts is not None:
         parts.append(f"{watts:g} W")
     if load.get(CONF_POWER_SENSOR):
-        parts.append("Messung")
+        parts.append(SENSOR_MARK)
     return " · ".join(parts)
