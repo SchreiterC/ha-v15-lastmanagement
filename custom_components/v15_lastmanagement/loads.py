@@ -60,15 +60,25 @@ def migrate_legacy(data, options):
     return new_data, new_options, loads
 
 
+CONF_NAME = "_name"  # transient: subentry name for tie-breaking, never stored
+
+
+def _natural(text):
+    """Case-insensitive, numbers by value (like the HA frontend list)."""
+    return [int(part) if part.isdigit() else part.casefold()
+            for part in re.split(r"(\d+)", text or "")]
+
+
 def ordered_loads(loads):
-    """Stable sort by priority (1 = shed first); ties keep insertion order."""
+    """Sort by priority (1 = shed first); equal priorities alphabetically by
+    name, as the HA frontend lists the subentries; then insertion order."""
     def key(item):
         index, load = item
         try:
             prio = int(load.get(CONF_PRIORITY))
         except (TypeError, ValueError):
             prio = 10**6
-        return (prio, index)
+        return (prio, _natural(load.get(CONF_NAME)), index)
     return [load for _, load in sorted(enumerate(loads), key=key)]
 
 
@@ -97,7 +107,8 @@ def load_settings(entry):
     keeps its legacy values, so the result never silently drops loads.
     """
     subentries = getattr(entry, "subentries", None) or {}
-    loads = [dict(sub.data) for sub in subentries.values()
+    loads = [{**sub.data, CONF_NAME: base_name(getattr(sub, "title", ""))}
+             for sub in subentries.values()
              if getattr(sub, "subentry_type", None) == SUBENTRY_LOAD]
     if not loads:
         loads = legacy_loads({**entry.data, **entry.options})

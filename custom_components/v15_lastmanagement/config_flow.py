@@ -2,7 +2,9 @@
 import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.core import callback
-from homeassistant.helpers.selector import EntitySelector, EntitySelectorConfig
+from homeassistant.helpers.selector import (
+    EntitySelector, EntitySelectorConfig, NumberSelector, NumberSelectorConfig, NumberSelectorMode,
+)
 
 from .const import (
     DOMAIN, CONF_GRID, CONF_LIMIT, CONF_RESERVE, CONF_REVERSED, CONF_LOADS,
@@ -35,7 +37,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import device_registry as dr
 from .loads import (
     SUBENTRY_LOAD, CONF_SWITCH, CONF_PRIORITY, CONF_SHED_W, CONF_POWER_SENSOR,
-    LEGACY_KEYS, legacy_loads, next_priority, ordered_loads, base_name, load_title,
+    LEGACY_KEYS, legacy_loads, next_priority, ordered_loads, base_name, load_title, CONF_NAME,
 )
 
 EVCC_OPTION_KEYS = (
@@ -505,8 +507,8 @@ class V15OptionsFlow(config_entries.OptionsFlow):
         if not subs:
             return self.async_abort(reason="no_loads")
         order = {sub.data[CONF_SWITCH]: n for n, sub in enumerate(subs)}
-        ordered = [subs[order[load[CONF_SWITCH]]]
-                   for load in ordered_loads([dict(sub.data) for sub in subs])]
+        ordered = [subs[order[load[CONF_SWITCH]]] for load in ordered_loads(
+            [{**sub.data, CONF_NAME: base_name(sub.title)} for sub in subs])]
         labels = priority_labels(ordered)
         if user_input is not None:
             for sub, label in zip(ordered, labels):
@@ -653,7 +655,9 @@ def load_subentry_schema(values):
         vol.Optional(CONF_POWER_SENSOR, description=suggested(CONF_POWER_SENSOR)):
             EntitySelector(EntitySelectorConfig(domain="sensor")),
         vol.Optional(CONF_SHED_W, description=suggested(CONF_SHED_W)):
-            vol.All(vol.Coerce(float), vol.Range(min=10, max=25000)),
+            NumberSelector(NumberSelectorConfig(
+                min=10, max=25000, step=1, mode=NumberSelectorMode.BOX,
+                unit_of_measurement="W")),
     })
 
 

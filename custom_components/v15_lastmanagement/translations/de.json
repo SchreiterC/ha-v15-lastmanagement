@@ -212,7 +212,7 @@
       },
       "priorities": {
         "title": "Prioritäten der Verbraucher",
-        "description": "Abwurfreihenfolge: 1 = wird zuerst abgeworfen. Gleiche Zahlen bilden eine Stufe, innerhalb einer Stufe gilt die Reihenfolge des Anlegens. Zahlen ändern und speichern – die Verbraucher selbst bleiben unverändert.\n\n{overview}"
+        "description": "Abwurfreihenfolge: 1 = wird zuerst abgeworfen. Gleiche Zahlen bilden eine Stufe, innerhalb einer Stufe gilt die alphabetische Reihenfolge der Namen (wie in der Liste). Zahlen ändern und speichern – die Verbraucher selbst bleiben unverändert.\n\n{overview}"
       },
       "restore": {
         "title": "Geschätzte Leistungsaufnahme der Verbraucher (W)",
@@ -372,7 +372,7 @@
           },
           "data_description": {
             "switch_entity": "Schalter, den V15 ausschalten darf.",
-            "priority": "1 = wird zuerst abgeworfen. Bei gleichen Werten gilt die Reihenfolge, in der die Verbraucher angelegt wurden.",
+            "priority": "1 = wird zuerst abgeworfen. Bei gleichen Werten gilt die alphabetische Reihenfolge der Namen, wie in der Liste.",
             "power_sensor": "Misst die tatsächliche Leistung dieses Verbrauchers (W oder kW). Wird nur bei dynamischer Auswahl genutzt. Nie der Netzsensor; je Verbraucher ein eigener Sensor.",
             "shed_watts": "Leistung, die der Verbraucher im normalen Betrieb zieht – keine Anlaufspitze (es zählt der Viertelstunden-Mittelwert). Wird auch verwendet, um vor dem Wiedereinschalten das Restbudget zu prüfen."
           }
@@ -388,7 +388,7 @@
           },
           "data_description": {
             "switch_entity": "Schalter, den V15 ausschalten darf.",
-            "priority": "1 = wird zuerst abgeworfen. Bei gleichen Werten gilt die Reihenfolge, in der die Verbraucher angelegt wurden.",
+            "priority": "1 = wird zuerst abgeworfen. Bei gleichen Werten gilt die alphabetische Reihenfolge der Namen, wie in der Liste.",
             "power_sensor": "Misst die tatsächliche Leistung dieses Verbrauchers (W oder kW). Wird nur bei dynamischer Auswahl genutzt. Nie der Netzsensor; je Verbraucher ein eigener Sensor.",
             "shed_watts": "Leistung, die der Verbraucher im normalen Betrieb zieht – keine Anlaufspitze (es zählt der Viertelstunden-Mittelwert). Wird auch verwendet, um vor dem Wiedereinschalten das Restbudget zu prüfen."
           }

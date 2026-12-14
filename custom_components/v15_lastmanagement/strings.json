@@ -212,7 +212,7 @@
       },
       "priorities": {
         "title": "Priorities of the loads",
-        "description": "Shedding order: 1 = shed first. Equal numbers form one level; within a level the order of creation applies. Change the numbers and save – the loads themselves stay unchanged.\n\n{overview}"
+        "description": "Shedding order: 1 = shed first. Equal numbers form one level; within a level the names are ordered alphabetically (as in the list). Change the numbers and save – the loads themselves stay unchanged.\n\n{overview}"
       },
       "restore": {
         "title": "Estimated maximum power per load (W)",
@@ -372,7 +372,7 @@
           },
           "data_description": {
             "switch_entity": "Switch that V15 may turn off.",
-            "priority": "1 = shed first. Equal values keep the order in which the loads were added.",
+            "priority": "1 = shed first. Equal values are ordered alphabetically by name, as in the list.",
             "power_sensor": "Measures the actual power of this load (W or kW). Used only with dynamic shedding. Never the grid sensor; one sensor per load.",
             "shed_watts": "Power the load draws in normal operation – not the startup peak (the 15-minute average is what counts). Also used to check headroom before switching it back on."
           }
@@ -388,7 +388,7 @@
           },
           "data_description": {
             "switch_entity": "Switch that V15 may turn off.",
-            "priority": "1 = shed first. Equal values keep the order in which the loads were added.",
+            "priority": "1 = shed first. Equal values are ordered alphabetically by name, as in the list.",
             "power_sensor": "Measures the actual power of this load (W or kW). Used only with dynamic shedding. Never the grid sensor; one sensor per load.",
             "shed_watts": "Power the load draws in normal operation – not the startup peak (the 15-minute average is what counts). Also used to check headroom before switching it back on."
           }

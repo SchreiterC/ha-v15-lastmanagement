@@ -57,6 +57,18 @@ class TestFlatSettings(unittest.TestCase):
             "load_power_sensors": {"switch.b": "sensor.b"},
         })
 
+    def test_equal_priority_alphabetical_like_the_list(self):
+        def named(title, data):
+            return SimpleNamespace(subentry_type="load", data=data, title=title)
+        entry = SimpleNamespace(data={}, options={}, subentries={
+            "1": named("2 · Zebra", {"switch_entity": "switch.z", "priority": 2}),
+            "2": named("2 · apple 10", {"switch_entity": "switch.a10", "priority": 2}),
+            "3": named("2 · Apple 9", {"switch_entity": "switch.a9", "priority": 2}),
+            "4": named("1 · Last", {"switch_entity": "switch.l", "priority": 1}),
+        })
+        self.assertEqual(loads.load_settings(entry)["load_switches"],
+                         ["switch.l", "switch.a9", "switch.a10", "switch.z"])
+
     def test_unmigrated_entry_keeps_legacy_values(self):
         entry = SimpleNamespace(data={"load_switches": ["switch.x"]}, options={}, subentries={})
         self.assertEqual(loads.load_settings(entry)["load_switches"], ["switch.x"])
