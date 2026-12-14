@@ -9,7 +9,7 @@ PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR, Platform.SWITCH]
 
 async def async_setup_entry(hass, entry):
     monitor = V15Monitor(hass, entry)
-    monitor.integration_version = (await async_get_integration(hass, DOMAIN)).version
+    monitor.integration_version = str((await async_get_integration(hass, DOMAIN)).version)
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = monitor
     await monitor.async_start()
     try:
