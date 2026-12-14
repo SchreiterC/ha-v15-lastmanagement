@@ -349,7 +349,7 @@
       "step": {
         "user": {
           "title": "Add load",
-          "description": "Select only explicitly approved, non-critical switches. Loads are shed in ascending priority (1 = first) and restored in reverse order of shedding.",
+          "description": "Select only explicitly approved, non-critical switches.",
           "data": {
             "switch_entity": "Switch",
             "priority": "Priority",
@@ -365,7 +365,7 @@
         },
         "reconfigure": {
           "title": "Edit load",
-          "description": "Select only explicitly approved, non-critical switches. Loads are shed in ascending priority (1 = first) and restored in reverse order of shedding.",
+          "description": "Select only explicitly approved, non-critical switches.",
           "data": {
             "switch_entity": "Switch",
             "priority": "Priority",

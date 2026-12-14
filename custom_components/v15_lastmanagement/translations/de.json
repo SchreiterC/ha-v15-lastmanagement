@@ -349,7 +349,7 @@
       "step": {
         "user": {
           "title": "Verbraucher hinzufügen",
-          "description": "Nur unkritische, bewusst freigegebene Schalter auswählen. Abgeworfen wird nach aufsteigender Priorität (1 = zuerst), wieder eingeschaltet in umgekehrter Reihenfolge der Abschaltung.",
+          "description": "Nur unkritische, bewusst freigegebene Schalter auswählen.",
           "data": {
             "switch_entity": "Schalter",
             "priority": "Priorität",
@@ -365,7 +365,7 @@
         },
         "reconfigure": {
           "title": "Verbraucher bearbeiten",
-          "description": "Nur unkritische, bewusst freigegebene Schalter auswählen. Abgeworfen wird nach aufsteigender Priorität (1 = zuerst), wieder eingeschaltet in umgekehrter Reihenfolge der Abschaltung.",
+          "description": "Nur unkritische, bewusst freigegebene Schalter auswählen.",
           "data": {
             "switch_entity": "Schalter",
             "priority": "Priorität",
