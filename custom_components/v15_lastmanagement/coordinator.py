@@ -25,6 +25,7 @@ from .const import (
 from .math_v15 import quarter_start, calculate, completed_quarter, required_reduction
 from .restore_logic import power_headroom_ok, periods_satisfied
 from .load_power_logic import choose_switch, shedding_capacity
+from .loads import load_settings
 from .evcc_control import V15EvccController
 from .home_connect_support import V15HomeConnectController
 from .pv_start import V15PvStartController
@@ -45,7 +46,8 @@ class V15Monitor:
     def __init__(self, hass, entry):
         self.hass = hass
         self.entry = entry
-        self.config = {**entry.data, **entry.options}
+        # Loads come from config subentries; flat keys keep the logic unchanged.
+        self.config = {**entry.data, **entry.options, **load_settings(entry)}
         self.grid_entity = self.config[CONF_GRID]
         self.load_entities = list(dict.fromkeys(self.config.get(CONF_LOADS, [])))
         self.dynamic_load_selection = bool(self.config.get(CONF_DYNAMIC_LOADS, False))
