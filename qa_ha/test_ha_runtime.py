@@ -559,3 +559,84 @@ async def test_shedding_information_sensors(hass: HomeAssistant, freezer):
         assert hass.states.get(sensor).state == "unknown"
     assert await hass.config_entries.async_unload(entry.entry_id)
     await hass.async_block_till_done()
+
+
+async def test_four_operating_modes_and_reload(hass: HomeAssistant):
+    """Select and legacy switches stay synchronized, and restart consent is exact."""
+    set_virtual_states(hass)
+    load = "switch.v15_mode_load"
+    hass.states.async_set(load, "on")
+    entry = MockConfigEntry(
+        domain=DOMAIN, title="V15 Mode Lab", unique_id="v15_main",
+        data={**BASE, CONF_LOADS: [load]},
+        options={CONF_RESTART_LIVE: True},
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    selector = entity_id(hass, entry, "select", "operating_mode")
+    live = entity_id(hass, entry, "switch", "live_control")
+    trial = entity_id(hass, entry, "switch", "simulation")
+    demo = entity_id(hass, entry, "switch", "demo_data")
+
+    async def set_mode(mode):
+        await hass.services.async_call(
+            "select", "select_option", {"entity_id": selector, "option": mode},
+            blocking=True,
+        )
+        await hass.async_block_till_done()
+
+    assert hass.states.get(selector).state == "trial"
+    await set_mode("off")
+    assert hass.states.get(selector).state == "off"
+    assert hass.states.get(live).state == "off"
+    assert hass.states.get(trial).state == "off"
+    assert hass.states.get(demo).state == "off"
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get(selector).state == "off"
+
+    await set_mode("active")
+    assert hass.states.get(selector).state == "active"
+    assert hass.states.get(live).state == "on"
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get(selector).state == "active"
+
+    await set_mode("demo")
+    assert hass.states.get(demo).state == "on"
+    assert hass.states.get(live).state == "off"
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get(selector).state == "trial"
+    assert hass.states.get(demo).state == "off"
+
+    await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+
+
+async def test_operating_mode_restore_disabled_is_trial(hass: HomeAssistant):
+    """Opted-out reload must not reactivate loads, including from active."""
+    set_virtual_states(hass)
+    load = "switch.v15_mode_disabled_load"
+    hass.states.async_set(load, "on")
+    entry = MockConfigEntry(
+        domain=DOMAIN, title="V15 Mode Default", unique_id="v15_main",
+        data={**BASE, CONF_LOADS: [load]},
+        options={CONF_RESTART_LIVE: False},
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    selector = entity_id(hass, entry, "select", "operating_mode")
+    await hass.services.async_call(
+        "select", "select_option", {"entity_id": selector, "option": "active"},
+        blocking=True,
+    )
+    await hass.async_block_till_done()
+    assert hass.states.get(selector).state == "active"
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get(selector).state == "trial"
+    await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()

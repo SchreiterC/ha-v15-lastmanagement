@@ -3,6 +3,9 @@ from homeassistant.components.switch import SwitchEntity
 from homeassistant.helpers.restore_state import RestoreEntity
 from .const import DOMAIN, CONF_RESTART_LIVE, CONF_RESTART_PV
 from .device import v15_device_info
+from .operating_modes import (
+    MODE_ACTIVE, MODE_DEMO, MODE_OFF, MODE_TRIAL, restored_mode,
+)
 
 async def async_setup_entry(hass, entry, async_add_entities):
     m = hass.data[DOMAIN][entry.entry_id]
@@ -37,34 +40,32 @@ class V15Control(V15RestorableSwitch):
 
     async def async_added_to_hass(self):
         await super().async_added_to_hass()
-        if not self.monitor.config.get(CONF_RESTART_LIVE, False):
-            return
         previous = await self.async_get_last_state()
-        if (previous is not None and previous.state == "on"
-                and not self.monitor.demo_data
-                and (self.monitor.load_entities or self.monitor.hc.loads)):
-            self.monitor.enabled = True
-            self.monitor.simulation = False
-            self.monitor.update()
+        requested = restored_mode(
+            previous.attributes.get("operating_mode") if previous else None,
+            previous is not None and previous.state == "on",
+            bool(self.monitor.config.get(CONF_RESTART_LIVE, False)),
+        )
+        if requested == MODE_ACTIVE and not (
+            self.monitor.load_entities or self.monitor.hc.loads
+        ):
+            requested = MODE_TRIAL
+        # The coordinator starts in trial. Only apply a different restored mode.
+        if requested != MODE_TRIAL:
+            await self.monitor.async_set_operating_mode(requested)
 
     @property
     def extra_state_attributes(self):
         return {"last_action": self.monitor.last_action,
                 "configured_switches": self.monitor.load_entities,
+                "operating_mode": self.monitor.operating_mode,
                 "restore_enabled_after_restart": bool(
                     self.monitor.config.get(CONF_RESTART_LIVE, False))}
     async def async_turn_on(self, **kwargs):
-        # Deliberate user action required on every HA restart/reload.
-        if not self.monitor.load_entities and not self.monitor.hc.loads:
-            raise ValueError("No eligible switch or Home Connect device configured for live shedding")
-        if self.monitor.demo_data:
-            raise ValueError("Synthetic demo is active; disable demo data before live control")
-        self.monitor.enabled = True
-        self.monitor.simulation = False
-        self.monitor.update()
+        await self.monitor.async_set_operating_mode(MODE_ACTIVE)
+
     async def async_turn_off(self, **kwargs):
-        self.monitor.enabled = False
-        self.monitor.update()
+        await self.monitor.async_set_operating_mode(MODE_OFF)
 
 class V15Simulation(V15BaseSwitch):
     key = "simulation"
@@ -72,16 +73,14 @@ class V15Simulation(V15BaseSwitch):
     _attr_icon = "mdi:test-tube"
     @property
     def is_on(self):
-        return self.monitor.simulation
+        # Demo internally uses simulation calculations too, but is a separate
+        # user-facing mode: only one of the three legacy mode switches is ON.
+        return self.monitor.operating_mode == MODE_TRIAL
     async def async_turn_on(self, **kwargs):
-        self.monitor.enabled = False
-        self.monitor.evcc.deactivate("Probelauf aktiviert; evcc nicht mehr gesteuert")
-        self.monitor.pv.deactivate("Probelauf aktiviert")
-        self.monitor.simulation = True
-        self.monitor.update()
+        await self.monitor.async_set_operating_mode(MODE_TRIAL)
+
     async def async_turn_off(self, **kwargs):
-        self.monitor.simulation = False
-        self.monitor.update()
+        await self.monitor.async_set_operating_mode(MODE_OFF)
 
 class V15Demo(V15BaseSwitch):
     key = "demo_data"
@@ -93,29 +92,10 @@ class V15Demo(V15BaseSwitch):
         return self.monitor.demo_data
 
     async def async_turn_on(self, **kwargs):
-        from homeassistant.util import dt as dt_util
-        self.monitor.enabled = False
-        self.monitor.evcc.deactivate("Künstliche Demo aktiviert; evcc nicht mehr gesteuert")
-        self.monitor.pv.deactivate("Künstliche Demo aktiviert")
-        self.monitor.simulation = True
-        self.monitor.demo_data = True
-        self.monitor.demo_started = dt_util.now()
-        # Drop any historical real-data integration before switching sources.
-        self.monitor.last_time = None
-        self.monitor.last_w = None
-        self.monitor.energy_wh = 0.0
-        self.monitor.coverage_s = 0.0
-        self.monitor.update()
+        await self.monitor.async_set_operating_mode(MODE_DEMO)
 
     async def async_turn_off(self, **kwargs):
-        self.monitor.demo_data = False
-        self.monitor.demo_started = None
-        self.monitor.enabled = False
-        self.monitor.last_time = None
-        self.monitor.last_w = None
-        self.monitor.energy_wh = 0.0
-        self.monitor.coverage_s = 0.0
-        self.monitor.update()
+        await self.monitor.async_set_operating_mode(MODE_TRIAL)
 
 
 class V15EvccControl(V15BaseSwitch):

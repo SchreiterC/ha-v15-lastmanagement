@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "V15 Lastmanagement einrichten",
-        "description": "Wähle den Netzleistungssensor und die Verbraucher für die Laststeuerung. Die **automatische Wiedereinschaltung** betrifft nur Geräte, die V15 im aktuellen Betrieb selbst abgeschaltet hat. Die beiden Optionen zum **Fortsetzen nach einem Neustart** betreffen dagegen die Schalter für die aktive Lastabschaltung und die PV-Startsteuerung. Sie sind standardmäßig ausgeschaltet.\n\n**Home Connect Pause/Fortsetzen ist optional und erfordert die automatische Wiedereinschaltung.**",
+        "description": "Wähle den Netzleistungssensor und geeignete Verbraucher. **Automatische Wiedereinschaltung** betrifft nur in der aktuellen Laufzeit von V15 selbst abgeschaltete Geräte. **Betriebsart nach Neustart wiederherstellen** betrifft ausschließlich die zentrale Lastabschaltung (Aus/Aktiv/Probelauf), nicht evcc oder PV. Ohne diese Option startet V15 im Probelauf. Demo wird nie wiederhergestellt.\\n\\n**Home Connect Pause/Fortsetzen ist optional und erfordert die automatische Wiedereinschaltung.**",
         "data": {
           "grid_sensor": "Netzleistungssensor",
           "limit_kw": "Grenzwert für den 15-Minuten-Durchschnitt (kW)",
@@ -19,7 +19,7 @@
           "evcc_configured": "Optionale evcc-Wallboxsteuerung einrichten",
           "home_connect_pause_buttons": "Home-Connect-Pause-Taster (optional)",
           "pv_start_configured": "PV-optimierten Home-Connect-Programmstart einrichten",
-          "restore_live_control_on_restart": "Lastabschaltung nach Neustart fortsetzen (nur wenn vorher eingeschaltet)",
+          "restore_live_control_on_restart": "V15 Betriebsart nach Neustart wiederherstellen",
           "restore_pv_start_on_restart": "PV-Startsteuerung nach Neustart fortsetzen (nur wenn vorher eingeschaltet)",
           "network_costs_configured": "Optionale Anzeige österreichischer Netz-Leistungsentgelte einrichten",
           "dynamic_load_selection": "Dynamische Abschaltauswahl mit Leistungsmessung"
@@ -38,7 +38,7 @@
           "evcc_configured": "Aktiviert eine zusätzliche Konfigurationsseite. Die Wallbox wird erst gesteuert, wenn Du anschließend den separaten Schalter „V15 evcc-Ladestromregelung“ ausdrücklich einschaltest. Bestehende evcc-Automationen zur Strombegrenzung müssen vorher deaktiviert werden.",
           "home_connect_pause_buttons": "Nur geeignete unkritische Programme mit PauseProgram auswählen. Die Rückschaltung benötigt ResumeProgram und bestätigten Betriebszustand. Cloud-bedingte Verzögerungen möglich.",
           "pv_start_configured": "Separater optionaler Startcontroller nur für Home-Connect-Geschirrspüler. Nach Neustart deaktiviert. Einmalige Startfreigabe erforderlich.",
-          "restore_live_control_on_restart": "Merkt sich, ob der Schalter „V15 Aktive Lastabschaltung“ eingeschaltet war, und aktiviert ihn nach einem Home-Assistant-Neustart oder einem Neuladen der Integration wieder. War er vorher aus, bleibt er aus. Tatsächliche Lastabschaltungen erfolgen erst bei gültigen Messwerten und ausreichender Messabdeckung. Bereits abgeschaltete Verbraucher werden dadurch nicht automatisch wieder eingeschaltet.",
+          "restore_live_control_on_restart": "Ein: Nach Neustart oder Neuladen (auch nach dem Speichern dieser Einstellungen) übernimmt V15 die vorherige Betriebsart Aus, Aktiv oder Probelauf. In Aktiv werden Schaltaktionen erst bei gültigen Messwerten und erfüllten Sicherheitsprüfungen ausgeführt. Aus: V15 startet im Probelauf, berechnet Werte, schaltet aber keine Verbraucher. Die Demo mit künstlichen Messwerten wird nie wiederhergestellt. Vorher von V15 abgeschaltete Verbraucher bleiben in beiden Fällen ausgeschaltet und müssen manuell geprüft werden. Dies betrifft nur die zentrale Lastabschaltung, nicht die separat freizugebenden evcc- und PV-Steuerungen.",
           "restore_pv_start_on_restart": "Merkt sich, ob der Schalter „V15 PV-Programmstart“ eingeschaltet war, und aktiviert nach einem Neustart oder Neuladen nur diese Steuerung wieder. Es wird dadurch kein Spülprogramm gestartet. Eine alte Startfreigabe wird nicht übernommen. Für einen neuen Spülgang den Startfreigabe-Helfer nach dem Neustart zuerst AUS und dann bewusst wieder EIN schalten.",
           "network_costs_configured": "Nur Informationsanzeige; ändert die aktive V15-Laststeuerung nicht. Verrechnungsmodell für Netzebene 7, wahlweise E-Control-Entwurf 2027 oder eigene Leistungspreise. Keine Rechnung.",
           "dynamic_load_selection": "Optional: Schaltern Leistungssensoren zuordnen. Bei gültigen, aktuellen Messwerten werden Verbraucher bis zum eingestellten Schwellenwert übersprungen. Die Abschaltreihenfolge bleibt unverändert."
@@ -170,7 +170,7 @@
       },
       "settings": {
         "title": "V15 Lastmanagement – Einstellungen",
-        "description": "Hier stellst Du die Abschalt- und Wiedereinschaltregeln ein. Bei automatischer Wiedereinschaltung folgt eine eigene Seite zur geschätzten maximalen Leistung der ausgewählten Verbraucher in Watt. Eine Neukonfiguration setzt den bisherigen Rückschaltstatus zurück.\n\n**Die beiden Neustartoptionen stellen nur zuvor eingeschaltete V15-Steuerungsschalter wieder her, nicht zuvor abgeschaltete Verbraucher oder eine alte Geschirrspüler-Startfreigabe.**\n\n**Home Connect Pause/Fortsetzen ist optional und erfordert die automatische Wiedereinschaltung.**\n\n**Verbraucher** werden auf der Seite der Integration verwaltet: Jeder Verbraucher ist ein eigener Eintrag (**Verbraucher hinzufügen**, Bearbeiten über ⋮). Dort stellst Du Schalter, Priorität (1 = wird zuerst abgeworfen), geschätzte Maximalleistung und optional einen Leistungssensor ein.",
+        "description": "Konfiguriere Abschaltung und automatische Wiedereinschaltung. Bei aktivierter Wiedereinschaltung folgt eine eigene Seite für die geschätzte Geräteleistung. Änderungen laden die Integration neu und vergessen bisher verwaltete Abschaltungen.\\n\\n**Betriebsart nach Neustart wiederherstellen:** Bei EIN wird Aus/Aktiv/Probelauf wiederhergestellt (nicht Demo), bei AUS startet V15 im Probelauf. Bereits abgeschaltete Verbraucher bleiben aus. Die separate PV-Neustartoption stellt nur deren Controller wieder her, nie eine alte Startfreigabe.\\n\\n**Home Connect Pause/Fortsetzen ist optional und erfordert die automatische Wiedereinschaltung.**",
         "data": {
           "grid_sensor": "Netzleistungssensor",
           "limit_kw": "Grenzwert für den 15-Minuten-Durchschnitt (kW)",
@@ -184,7 +184,7 @@
           "evcc_configured": "Optionale evcc-Wallboxsteuerung einrichten",
           "home_connect_pause_buttons": "Home-Connect-Pause-Taster (optional)",
           "pv_start_configured": "PV-optimierten Home-Connect-Programmstart einrichten",
-          "restore_live_control_on_restart": "Lastabschaltung nach Neustart fortsetzen (nur wenn vorher eingeschaltet)",
+          "restore_live_control_on_restart": "V15 Betriebsart nach Neustart wiederherstellen",
           "restore_pv_start_on_restart": "PV-Startsteuerung nach Neustart fortsetzen (nur wenn vorher eingeschaltet)",
           "network_costs_configured": "Optionale Anzeige österreichischer Netz-Leistungsentgelte einrichten",
           "dynamic_load_selection": "Dynamische Abschaltauswahl mit Leistungsmessung",
@@ -203,7 +203,7 @@
           "evcc_configured": "Aktiviert eine zusätzliche Konfigurationsseite. Die Wallbox wird erst gesteuert, wenn Du anschließend den separaten Schalter „V15 evcc-Ladestromregelung“ ausdrücklich einschaltest. Bestehende evcc-Automationen zur Strombegrenzung müssen vorher deaktiviert werden.",
           "home_connect_pause_buttons": "Nur geeignete unkritische Programme mit PauseProgram auswählen. Die Rückschaltung benötigt ResumeProgram und bestätigten Betriebszustand. Cloud-bedingte Verzögerungen möglich.",
           "pv_start_configured": "Separater optionaler Startcontroller nur für Home-Connect-Geschirrspüler. Nach Neustart deaktiviert. Einmalige Startfreigabe erforderlich.",
-          "restore_live_control_on_restart": "Merkt sich, ob der Schalter „V15 Aktive Lastabschaltung“ eingeschaltet war, und aktiviert ihn nach einem Home-Assistant-Neustart oder einem Neuladen der Integration wieder. War er vorher aus, bleibt er aus. Tatsächliche Lastabschaltungen erfolgen erst bei gültigen Messwerten und ausreichender Messabdeckung. Bereits abgeschaltete Verbraucher werden dadurch nicht automatisch wieder eingeschaltet.",
+          "restore_live_control_on_restart": "Ein: Nach Neustart oder Neuladen (auch nach dem Speichern dieser Einstellungen) übernimmt V15 die vorherige Betriebsart Aus, Aktiv oder Probelauf. In Aktiv werden Schaltaktionen erst bei gültigen Messwerten und erfüllten Sicherheitsprüfungen ausgeführt. Aus: V15 startet im Probelauf, berechnet Werte, schaltet aber keine Verbraucher. Die Demo mit künstlichen Messwerten wird nie wiederhergestellt. Vorher von V15 abgeschaltete Verbraucher bleiben in beiden Fällen ausgeschaltet und müssen manuell geprüft werden. Dies betrifft nur die zentrale Lastabschaltung, nicht die separat freizugebenden evcc- und PV-Steuerungen.",
           "restore_pv_start_on_restart": "Merkt sich, ob der Schalter „V15 PV-Programmstart“ eingeschaltet war, und aktiviert nach einem Neustart oder Neuladen nur diese Steuerung wieder. Es wird dadurch kein Spülprogramm gestartet. Eine alte Startfreigabe wird nicht übernommen. Für einen neuen Spülgang den Startfreigabe-Helfer nach dem Neustart zuerst AUS und dann bewusst wieder EIN schalten.",
           "network_costs_configured": "Nur Informationsanzeige; ändert die aktive V15-Laststeuerung nicht. Verrechnungsmodell für Netzebene 7, wahlweise E-Control-Entwurf 2027 oder eigene Leistungspreise. Keine Rechnung.",
           "dynamic_load_selection": "Optional: Schaltern Leistungssensoren zuordnen. Bei gültigen, aktuellen Messwerten werden Verbraucher bis zum eingestellten Schwellenwert übersprungen. Die Abschaltreihenfolge bleibt unverändert.",
@@ -350,6 +350,17 @@
           "action_required": "Bedienung erforderlich",
           "aborting": "Programm wird abgebrochen",
           "delayed_start": "Start am Gerät verzögert"
+        }
+      }
+    },
+    "select": {
+      "operating_mode": {
+        "name": "V15 Betriebsart",
+        "state": {
+          "off": "Aus",
+          "active": "Aktiv",
+          "trial": "Probelauf",
+          "demo": "Demo"
         }
       }
     }

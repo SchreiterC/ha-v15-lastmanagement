@@ -30,6 +30,9 @@ from .evcc_control import V15EvccController
 from .home_connect_support import V15HomeConnectController
 from .pv_start import V15PvStartController
 from .network_cost_support import V15NetworkCostMonitor
+from .operating_modes import (
+    MODE_ACTIVE, MODE_DEMO, MODE_OFF, MODE_TRIAL, OPERATING_MODES, current_mode,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -88,6 +91,40 @@ class V15Monitor:
         self.hc = V15HomeConnectController(self)
         self.pv = V15PvStartController(self)
         self.costs = V15NetworkCostMonitor(self)
+
+    @property
+    def operating_mode(self):
+        """Return the single active load-shedding operating mode."""
+        return current_mode(self)
+
+    async def async_set_operating_mode(self, mode):
+        """Change load-shedding mode without changing independent opt-ins."""
+        if mode not in OPERATING_MODES:
+            raise ValueError(f"Unknown V15 operating mode: {mode}")
+        if mode == MODE_ACTIVE and not (self.load_entities or self.hc.loads):
+            raise ValueError("No eligible load configured for active shedding")
+
+        was_demo = self.demo_data
+        entering_demo = mode == MODE_DEMO and not was_demo
+        leaving_demo = was_demo and mode != MODE_DEMO
+        if mode in (MODE_TRIAL, MODE_DEMO):
+            self.evcc.deactivate("V15 Probelauf/Demo aktiviert")
+            self.pv.deactivate("V15 Probelauf/Demo aktiviert")
+
+        self.enabled = mode == MODE_ACTIVE
+        self.simulation = mode in (MODE_TRIAL, MODE_DEMO)
+        self.demo_data = mode == MODE_DEMO
+        self.demo_started = dt_util.now() if entering_demo else (
+            self.demo_started if self.demo_data else None
+        )
+        if entering_demo or leaving_demo:
+            # Never mix synthetic and measured samples in one quarter.
+            self.last_time = None
+            self.last_w = None
+            self.slot = None
+            self.energy_wh = 0.0
+            self.coverage_s = 0.0
+        self.update()
 
     def calculate_current(self, now, watts):
         """Fresh quarter-hour budget for a late asynchronous evcc action."""

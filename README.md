@@ -39,7 +39,7 @@ Die Lastabschaltung, ihre optionale Rückschaltung und die Diagnose bilden die K
 - Diagnosewerte für Schaltvorgänge, verwaltete Lasten, Rückschaltkandidaten und Wartegründe.
 - Optionale, eigenständig freizugebende evcc-Ladestromsteuerung und Home-Connect-Pause/Fortsetzung.
 - Optionaler PV-optimierter Home-Connect-Geschirrspülerstart mit einmaliger Freigabe.
-- Optionale Wiederherstellung der beiden V15-Live-Schalter nach einem Neustart.
+- Vier Betriebsarten (Aus/Aktiv/Probelauf/Demo) mit optionaler Wiederherstellung der zentralen Betriebsart nach Neustart und separater PV-Neustartsteuerung.
 - Optionale, rein informative Anzeige österreichischer Netz-Leistungsentgelte für Netzebene 7.
 
 ### Abwurfleistung und benötigte Reduktion (Information)
@@ -87,14 +87,26 @@ Voraussetzung sind gültige Leistungsmesswerte, mindestens **60 Sekunden Messzei
 
 Nach einem Neustart, einem Neuladen oder einer Änderung der Konfiguration wird die Zuständigkeit für zuvor abgeschaltete Geräte **nicht wiederhergestellt**. Diese Verbraucher bleiben gegebenenfalls ausgeschaltet und müssen manuell überprüft werden. Auch das Deaktivieren der Laststeuerung schaltet sie nicht sofort wieder ein.
 
-### V15-Schalter nach Neustart fortsetzen (optional)
+### Betriebsarten (3c) und Verhalten nach Neustart
 
-Zwei **voneinander unabhängige und standardmäßig deaktivierte** Einstellungen stehen zur Verfügung:
+Die Entität **V15 Betriebsart** (Aus / Aktiv / Probelauf / Demo) steuert die zentrale Lastabschaltung eindeutig und gegenseitig ausschließend:
 
-- **Lastabschaltung nach Neustart fortsetzen** (`restore_live_control_on_restart`): War **V15 Aktive Lastabschaltung** zuvor eingeschaltet, wird dieser Schalter nach Neustart beziehungsweise Neuladen wieder aktiviert. Neue Schaltaktionen erfordern weiterhin gültige Messwerte und die üblichen Sicherheitsprüfungen. Zuvor abgeschaltete Geräte werden dadurch **nicht** automatisch wieder eingeschaltet.
-- **PV-Startsteuerung nach Neustart fortsetzen** (`restore_pv_start_on_restart`): War **V15 PV-Programmstart** zuvor eingeschaltet, kann der Schalter wieder aktiv werden. **Eine alte Startfreigabe gilt ausdrücklich nicht weiter.** Nach vollständig gestartetem Home Assistant muss der zugehörige `input_boolean` zunächst **AUS** und dann bewusst wieder **EIN** geschaltet werden.
+- **Aus:** Monitoring bleibt verfügbar, V15 schaltet aber keine Lasten.
+- **Aktiv:** Echte Lastabschaltung und gegebenenfalls Wiedereinschaltung, nur bei gültigen Messwerten und erfüllten Sicherheitsbedingungen.
+- **Probelauf:** Berechnung mit realen Messwerten, ohne Lastschaltbefehle.
+- **Demo:** Künstliche Messwerte, ohne reale Schaltbefehle.
 
-Ist die jeweilige Option ausgeschaltet, bleibt der entsprechende Live-Schalter nach einem Neustart aus. Der vorsichtige Probelauf ist standardmäßig aktiv. Das ausdrückliche Aktivieren eines Live-Schalters beendet den Probelauf. Die separate evcc-Steuerung muss nach Neustarts weiterhin manuell freigegeben werden. Die Wiederherstellung nutzt den Home-Assistant-Zustandsspeicher und setzt einen zuvor gespeicherten Schalterzustand voraus.
+Die bisherigen Schalter **V15 Aktive Lastabschaltung**, **V15 Probelauf ohne Schalten** und **V15 Demo mit künstlichen Messwerten** bleiben für bestehende Dashboards und Automationen erhalten und ändern dieselbe Betriebsart. Das Einstellen von Probelauf oder Demo deaktiviert weiterhin separat aktivierte evcc- und PV-Steuerungen. Die zentrale Betriebsart stellt deren individuelle Freigaben nicht wieder her.
+
+**V15 Betriebsart nach Neustart wiederherstellen** (`restore_live_control_on_restart`) ist standardmäßig ausgeschaltet:
+
+- **Ein:** Aus, Aktiv oder Probelauf werden nach Neustart/Neuladen wiederhergestellt. Eine zuvor aktive Laststeuerung darf erst bei gültiger Messabdeckung und den üblichen Sicherheitsprüfungen schalten.
+- **Aus:** Nach Neustart/Neuladen beginnt V15 immer im Probelauf.
+- **Demo:** Wird unabhängig von der Einstellung nie wiederhergestellt; stattdessen Probelauf.
+
+**Bereits abgeschaltete Verbraucher bleiben nach Neustart/Neuladen in allen Fällen ausgeschaltet** und müssen manuell kontrolliert werden. Die Zuständigkeit für ihre automatische Rückschaltung wird noch nicht über Neustarts gespeichert.
+
+Die unabhängige Einstellung **PV-Startsteuerung nach Neustart fortsetzen** (`restore_pv_start_on_restart`) bleibt bestehen. Sie stellt höchstens den PV-Controller wieder her, **niemals** eine alte einmalige Startfreigabe. Die evcc-Ladestromsteuerung erfordert nach Neustarts weiterhin eine eigene Aktivierung.
 
 ### PV-optimierter Home-Connect-Geschirrspülerstart (optional)
 
@@ -237,7 +249,7 @@ Load shedding, optional load restoration and diagnostics are the core functions.
 - Diagnostics for control actions, V15-managed loads, restoration candidates and reasons for waiting.
 - Optional, independently enabled evcc charging-current control and Home Connect pause/resume.
 - Optional PV-optimized Home Connect dishwasher start with one-shot authorization.
-- Optional restoration of the two V15 live control switches after restart.
+- Four mutually exclusive load-shedding operating modes (Off/Active/Trial/Demo), optional central mode recovery after restart and independent PV restart controls.
 - Optional, informational Austrian grid-capacity charge display for grid level 7.
 
 ### Shedding capacity and required reduction (informational)
@@ -285,14 +297,21 @@ Requirements include valid power data, at least **60 seconds of readings and 95%
 
 After restart, reload or configuration changes, V15 does **not restore ownership** of previously shed loads. Those appliances may remain off and require manual checking. Disabling live load control does not immediately switch them back on either.
 
-### Resume V15 switches after restart (optional)
+### Operating modes (3c) and restart behavior
 
-Two **independent, OFF-by-default** settings are available:
+The **V15 operating mode** entity offers four mutually exclusive modes for central load shedding: **Off** (observe only), **Active** (real shedding and permitted restoration), **Trial** (real measurements, no load commands), and **Demo** (synthetic readings, no hardware commands).
 
-- **Resume load shedding after restart** (`restore_live_control_on_restart`): If **V15 Active Load Shedding** was previously enabled, the live switch is enabled again after restart or reload. New actions still require valid meter data and the standard safety checks. Previously shed devices are **not** automatically switched back on.
-- **Resume PV start control after restart** (`restore_pv_start_on_restart`): If **V15 PV Program Start** was previously enabled, its live switch may be restored. **Previous start authorization is never reused.** After Home Assistant has fully started, the assigned `input_boolean` must first be switched **OFF** and then deliberately **ON** again.
+The existing **V15 Active Load Shedding**, **V15 Dry Run** and **V15 Demo** switches remain available to existing dashboards and automations and change the same mode. Choosing Trial or Demo also disables previously opted-in evcc and PV controllers. Their independent permissions are not restored by the central mode setting.
 
-If a corresponding option is disabled, its live switch remains off after restart. Conservative dry-run mode is enabled by default. Explicitly enabling a live switch ends the dry run. The separate evcc controller still requires manual authorization after restarts. Restoration uses Home Assistant's stored entity states and requires a previously saved switch state.
+**Restore the V15 operating mode after restart** (`restore_live_control_on_restart`) is OFF by default:
+
+- **On:** Off, Active or Trial are restored after restart/reload. Active can actuate only after valid meter coverage and normal safety checks.
+- **Off:** Trial is always selected after restart/reload.
+- **Demo:** Never restored; starts in Trial instead.
+
+**Previously shed loads remain off after restart/reload** and require manual review; load ownership for automatic restoration is not persisted across restarts.
+
+The separate **Resume PV start control after restart** (`restore_pv_start_on_restart`) remains independent and never reuses prior one-shot start authorization. The evcc controller still requires separate manual enablement after a restart.
 
 ### PV-optimized Home Connect dishwasher start (optional)
 
