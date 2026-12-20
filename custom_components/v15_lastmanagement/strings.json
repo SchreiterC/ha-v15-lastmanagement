@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Configure V15 Lastmanagement",
-        "description": "Select the grid power sensor and loads eligible for control. **Automatic load restoration** applies only to appliances V15 itself switched off during the current run. The two **resume after restart** options instead restore the live-control switch states for load shedding and PV start control. Both are disabled by default.\n\n**Home Connect pause/resume is optional and requires automatic load restoration.**",
+        "description": "Select the grid power sensor and eligible loads. **Automatic load restoration** applies only to loads V15 itself shed in the current run. **Restore operating mode after restart** affects central load shedding (Off/Active/Trial), not evcc or PV. When disabled, V15 starts in Trial mode; Demo never resumes.\\n\\n**Home Connect pause/resume is optional and requires automatic load restoration.**",
         "data": {
           "grid_sensor": "Grid power sensor",
           "limit_kw": "15-minute average demand threshold (kW)",
@@ -19,7 +19,7 @@
           "evcc_configured": "Configure optional evcc charging-point control",
           "home_connect_pause_buttons": "Home Connect PauseProgram buttons (optional)",
           "pv_start_configured": "Configure PV-optimized Home Connect program start",
-          "restore_live_control_on_restart": "Resume load shedding after restart (only if previously enabled)",
+          "restore_live_control_on_restart": "Restore the V15 operating mode after restart",
           "restore_pv_start_on_restart": "Resume PV start control after restart (only if previously enabled)",
           "network_costs_configured": "Configure optional Austrian grid capacity charge preview",
           "dynamic_load_selection": "Dynamic shedding using measured power"
@@ -38,7 +38,7 @@
           "evcc_configured": "Adds a separate setup step for evcc entities. Charging is never controlled until the separate V15 evcc charging control switch is explicitly enabled. Disable other automations controlling the evcc maximum current beforehand.",
           "home_connect_pause_buttons": "Select only non-critical devices offering PauseProgram. ResumeProgram and state confirmation are required; cloud commands may be delayed.",
           "pv_start_configured": "Independent optional start controller for Home Connect dishwashers only. Disabled after restart, requires one-shot authorization.",
-          "restore_live_control_on_restart": "Remembers whether the “V15 Active Load Shedding” switch was on and re-enables it after a Home Assistant restart or integration reload. If it was off, it stays off. Actual shedding still requires valid meter data and sufficient measurement coverage. Loads shed before the restart are not automatically switched back on.",
+          "restore_live_control_on_restart": "On: After Home Assistant restart or integration reload (including saving these settings), V15 restores the previous Off, Active or Trial operating mode. Active mode issues commands only after valid measurements and safety checks. Off: V15 starts in Trial mode, calculating results but never switching loads. Demo with synthetic readings is never restored. Loads shed by V15 before restart remain off in either case and need manual review. This setting affects central load shedding, not the separately enabled evcc or PV controllers.",
           "restore_pv_start_on_restart": "Remembers whether the “V15 PV Program Start” switch was on and re-enables this controller after restart or reload. This does not start a dishwasher program. Any previous one-shot authorization is invalid. For a new cycle, switch the start authorization helper OFF and then deliberately back ON after restart.",
           "network_costs_configured": "Informational only; does not change V15 switching. Model for grid level 7 using the nonbinding 2027 E-Control draft or manually entered rates. Not an invoice.",
           "dynamic_load_selection": "Optional: assign power sensors to switches. With valid, fresh measurements, loads at or below the threshold are skipped. Shedding priority remains unchanged."
@@ -170,7 +170,7 @@
       },
       "settings": {
         "title": "V15 Lastmanagement – Settings",
-        "description": "Configure load shedding and automatic load restoration. When restoration is enabled, a separate page requests the estimated maximum power (W) of each selected load. Changing settings resets previous load-restoration ownership.\n\n**The two restart options only re-enable previously enabled V15 controllers; they do not restore shed loads or a previous dishwasher start authorization.**\n\n**Home Connect pause/resume is optional and requires automatic load restoration.**\n\n**Loads** are managed on the integration page: each load is a separate entry (**Add load**, edit via ⋮). There you set the switch, the priority (1 = shed first), the estimated maximum power and an optional power sensor.",
+        "description": "Configure load shedding and automatic load restoration. Enabling restoration opens a separate page for expected load power. Updating settings reloads the integration and forgets prior load ownership.\\n\\n**Restore operating mode after restart:** On restores Off/Active/Trial (never Demo); Off always starts in Trial. Previously shed loads remain off. The separate PV restart option restores its controller only, never prior one-shot start authorization.\\n\\n**Home Connect pause/resume is optional and requires automatic load restoration.**",
         "data": {
           "grid_sensor": "Grid power sensor",
           "limit_kw": "15-minute average demand threshold (kW)",
@@ -184,7 +184,7 @@
           "evcc_configured": "Configure optional evcc charging-point control",
           "home_connect_pause_buttons": "Home Connect PauseProgram buttons (optional)",
           "pv_start_configured": "Configure PV-optimized Home Connect program start",
-          "restore_live_control_on_restart": "Resume load shedding after restart (only if previously enabled)",
+          "restore_live_control_on_restart": "Restore the V15 operating mode after restart",
           "restore_pv_start_on_restart": "Resume PV start control after restart (only if previously enabled)",
           "network_costs_configured": "Configure optional Austrian grid capacity charge preview",
           "dynamic_load_selection": "Dynamic shedding using measured power",
@@ -203,7 +203,7 @@
           "evcc_configured": "Adds a separate setup step for evcc entities. Charging is never controlled until the separate V15 evcc charging control switch is explicitly enabled. Disable other automations controlling the evcc maximum current beforehand.",
           "home_connect_pause_buttons": "Select only non-critical devices offering PauseProgram. ResumeProgram and state confirmation are required; cloud commands may be delayed.",
           "pv_start_configured": "Independent optional start controller for Home Connect dishwashers only. Disabled after restart, requires one-shot authorization.",
-          "restore_live_control_on_restart": "Remembers whether the “V15 Active Load Shedding” switch was on and re-enables it after a Home Assistant restart or integration reload. If it was off, it stays off. Actual shedding still requires valid meter data and sufficient measurement coverage. Loads shed before the restart are not automatically switched back on.",
+          "restore_live_control_on_restart": "On: After Home Assistant restart or integration reload (including saving these settings), V15 restores the previous Off, Active or Trial operating mode. Active mode issues commands only after valid measurements and safety checks. Off: V15 starts in Trial mode, calculating results but never switching loads. Demo with synthetic readings is never restored. Loads shed by V15 before restart remain off in either case and need manual review. This setting affects central load shedding, not the separately enabled evcc or PV controllers.",
           "restore_pv_start_on_restart": "Remembers whether the “V15 PV Program Start” switch was on and re-enables this controller after restart or reload. This does not start a dishwasher program. Any previous one-shot authorization is invalid. For a new cycle, switch the start authorization helper OFF and then deliberately back ON after restart.",
           "network_costs_configured": "Informational only; does not change V15 switching. Model for grid level 7 using the nonbinding 2027 E-Control draft or manually entered rates. Not an invoice.",
           "dynamic_load_selection": "Optional: assign power sensors to switches. With valid, fresh measurements, loads at or below the threshold are skipped. Shedding priority remains unchanged.",
@@ -350,6 +350,17 @@
           "action_required": "Action required",
           "aborting": "Program aborting",
           "delayed_start": "Delayed start on appliance"
+        }
+      }
+    },
+    "select": {
+      "operating_mode": {
+        "name": "V15 operating mode",
+        "state": {
+          "off": "Off",
+          "active": "Active",
+          "trial": "Trial",
+          "demo": "Demo"
         }
       }
     }
