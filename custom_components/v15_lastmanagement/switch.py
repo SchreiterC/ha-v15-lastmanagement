@@ -73,7 +73,9 @@ class V15Simulation(V15BaseSwitch):
     _attr_icon = "mdi:test-tube"
     @property
     def is_on(self):
-        return self.monitor.simulation
+        # Demo internally uses simulation calculations too, but is a separate
+        # user-facing mode: only one of the three legacy mode switches is ON.
+        return self.monitor.operating_mode == MODE_TRIAL
     async def async_turn_on(self, **kwargs):
         await self.monitor.async_set_operating_mode(MODE_TRIAL)
 
