@@ -92,8 +92,6 @@ def schema(values=None, hass=None, include_loads=True):
                      default=values.get(CONF_EVCC_CONFIGURED, False)): bool,
         vol.Required(CONF_PV_ENABLED,
                      default=values.get(CONF_PV_ENABLED, False)): bool,
-        vol.Required(CONF_RESTART_LIVE,
-                     default=values.get(CONF_RESTART_LIVE, False)): bool,
         vol.Required(CONF_RESTART_PV,
                      default=values.get(CONF_RESTART_PV, False)): bool,
         vol.Required(CONF_COST_CONFIGURED,
