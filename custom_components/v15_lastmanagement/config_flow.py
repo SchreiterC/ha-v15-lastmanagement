@@ -68,6 +68,8 @@ def schema(values=None, hass=None, include_loads=True):
         vol.Required(CONF_REVERSED, default=values.get(CONF_REVERSED, False)): bool,
         vol.Required(CONF_STALE, default=values.get(CONF_STALE, DEFAULT_STALE)):
             vol.All(vol.Coerce(int), vol.Range(min=15, max=3600)),
+        vol.Required(CONF_RESTART_LIVE,
+                      default=values.get(CONF_RESTART_LIVE, False)): bool,
         **({vol.Optional(CONF_LOADS, default=values.get(CONF_LOADS, [])): loads}
            if include_loads else {}),
         vol.Required(CONF_DYNAMIC_LOADS, default=values.get(CONF_DYNAMIC_LOADS, False)): bool,
