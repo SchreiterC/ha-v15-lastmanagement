@@ -1,13 +1,32 @@
 """V15 Lastmanagement custom integration."""
+import logging
+
+from homeassistant.config_entries import ConfigSubentry
 from homeassistant.const import Platform
 from homeassistant.loader import async_get_integration
 from .const import DOMAIN
 from .coordinator import V15Monitor
+from .config_flow import switch_title
+from .loads import SUBENTRY_LOAD, CONF_SWITCH, migrate_legacy, base_name, load_title
+
+_LOGGER = logging.getLogger(__name__)
 
 PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR, Platform.SWITCH]
 
 
+def _normalize_load_titles(hass, entry):
+    """Rebuild "<prio> · <name> · <W> W · 📈" (e.g. after an HA rename).
+
+    Runs before the update listener is registered, so it does not reload.
+    """
+    for sub in entry.get_subentries_of_type(SUBENTRY_LOAD):
+        title = load_title(base_name(sub.title), sub.data)
+        if title != sub.title:
+            hass.config_entries.async_update_subentry(entry, sub, title=title)
+
+
 async def async_setup_entry(hass, entry):
+    _normalize_load_titles(hass, entry)
     monitor = V15Monitor(hass, entry)
     monitor.integration_version = str((await async_get_integration(hass, DOMAIN)).version)
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = monitor
@@ -19,6 +38,28 @@ async def async_setup_entry(hass, entry):
         hass.data[DOMAIN].pop(entry.entry_id, None)
         raise
     entry.async_on_unload(entry.add_update_listener(async_update_options))
+    return True
+
+
+async def async_migrate_entry(hass, entry):
+    """1.1 -> 1.2: one config subentry per shed load, settings unchanged."""
+    if entry.version > 1:
+        return False  # Downgrade from a future major version.
+    if entry.version == 1 and entry.minor_version < 2:
+        data, options, loads = migrate_legacy(dict(entry.data), dict(entry.options))
+        existing = {sub.unique_id for sub in entry.subentries.values()}
+        for load in loads:
+            switch = load[CONF_SWITCH]
+            if switch in existing:
+                continue
+            hass.config_entries.async_add_subentry(entry, ConfigSubentry(
+                data=load, subentry_type=SUBENTRY_LOAD,
+                title=load_title(switch_title(hass, switch), load), unique_id=switch,
+            ))
+            existing.add(switch)
+        hass.config_entries.async_update_entry(
+            entry, data=data, options=options, minor_version=2)
+        _LOGGER.info("V15: migrated %d shed loads to config subentries", len(loads))
     return True
 
 

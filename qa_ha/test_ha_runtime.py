@@ -416,7 +416,10 @@ async def test_metered_load_setup_and_selection(hass: HomeAssistant):
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     entry = result["result"]
-    assert entry.data[CONF_LOAD_POWER_SENSORS] == {a: pa, b: pb}
+    # Loads are stored as config subentries, in list order.
+    assert CONF_LOAD_POWER_SENSORS not in entry.data
+    loads = sorted((sub.data for sub in entry.subentries.values()), key=lambda d: d["priority"])
+    assert [(d["switch_entity"], d.get("power_sensor")) for d in loads] == [(a, pa), (b, pb)]
     monitor = hass.data[DOMAIN][entry.entry_id]
     assert monitor._first_on_switch() == b
     assert not monitor.enabled
