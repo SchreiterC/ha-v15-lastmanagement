@@ -3,6 +3,7 @@ import logging
 
 from homeassistant.config_entries import ConfigSubentry
 from homeassistant.const import Platform
+from homeassistant.loader import async_get_integration
 from .const import DOMAIN
 from .coordinator import V15Monitor
 from .config_flow import switch_title
@@ -27,6 +28,7 @@ def _normalize_load_titles(hass, entry):
 async def async_setup_entry(hass, entry):
     _normalize_load_titles(hass, entry)
     monitor = V15Monitor(hass, entry)
+    monitor.integration_version = str((await async_get_integration(hass, DOMAIN)).version)
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = monitor
     await monitor.async_start()
     try:
