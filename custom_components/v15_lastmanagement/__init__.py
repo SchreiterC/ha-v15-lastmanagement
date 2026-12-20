@@ -11,7 +11,7 @@ from .loads import SUBENTRY_LOAD, CONF_SWITCH, migrate_legacy, base_name, load_t
 
 _LOGGER = logging.getLogger(__name__)
 
-PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR, Platform.SWITCH]
+PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR, Platform.SWITCH, Platform.SELECT]
 
 
 def _normalize_load_titles(hass, entry):
