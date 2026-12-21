@@ -22,9 +22,16 @@ jobs:
           python-version: '3.14'
           cache: pip
           cache-dependency-path: qa_ha/requirements.txt
-      - name: Install Home Assistant and its test fixtures
+      - name: Install Home Assistant and its test fixtures with matching constraints
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -r qa_ha/requirements.txt
+          # Keep transitive dependencies aligned with the pinned Home Assistant release.
+          # In particular, HA 2026.11.0 requires habluetooth==7.1.2, not 10.x.
+          HA_VERSION="$(sed -n 's/^homeassistant==//p' qa_ha/requirements.txt)"
+          test -n "$HA_VERSION"
+          python -m pip install \
+            -c "https://raw.githubusercontent.com/home-assistant/core/${HA_VERSION}/homeassistant/package_constraints.txt" \
+            -r qa_ha/requirements.txt
+          python -m pip check
       - name: Run in-process HA integration tests
         run: python -c "import homeassistant; import pytest; raise SystemExit(pytest.main(['-q', 'qa_ha', '--disable-warnings']))"
